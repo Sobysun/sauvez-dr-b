@@ -22,8 +22,8 @@ export const level1 = {
   scenes: ['salle', 'couloir'],
 
   introShort: [
-    ['narr', 'Lundi, 8 h. Dr B. ne vient pas en TD. Sur son bureau : sa tablette verrouillée, un crayon… et SIGMA, sa calculatrice qui parle.'],
-    ['sigma', 'Dr B. a été enlevé par l\'Approximateur, une IA qui croit que π = 3. Chaque indice se gagne par un calcul. Je vous prête mes services. Allez, au travail.'],
+    ['narr', '**Lundi, 8 h.** Dr B. ne vient pas en TD.\nSur son bureau : sa **tablette verrouillée**, un **crayon**… et **SIGMA**, sa calculatrice qui parle.'],
+    ['sigma', 'Dr B. a été **enlevé** par l\'Approximateur, une IA qui croit que π = 3.\nChaque indice se gagne **par un calcul**. Allez, au travail.'],
   ],
   intro: [
     ['narr', 'Lundi, 8 h 02. Salle de TD. Les étudiants sont là, les copies aussi. Dr B., lui, n\'est pas là. En vingt ans, il n\'a jamais été en retard.'],
@@ -49,7 +49,7 @@ export const level1 = {
     {
       id: '1.1', scene: 'salle', obj: 'tablette', title: 'La tablette verrouillée', notion: 'puissances',
       needs: ['sigma'],
-      story: () => 'Un post-it de Dr B. est collé sur la tablette : « Mon code ? La valeur de E en notation scientifique. D\'abord la mantisse, puis l\'exposant. »',
+      story: () => 'Post-it de Dr B. sur la tablette :\n**« Mon code ? E en notation scientifique. La mantisse, puis l\'exposant. »**',
       statement: (g) => sec({
         ctx: 'Le code de la tablette est caché dans ce nombre :',
         data: [`$$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)}) \\times (${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$$`],
@@ -64,11 +64,11 @@ export const level1 = {
         'Séparez les nombres et les puissances de 10. Attention : le carré porte sur tout le contenu de la parenthèse, le 10 compris.',
         (g) => `Partie numérique : ${g.e1.u} × ${g.e1.v}² ÷ ${g.e1.w}. Exposant : ${g.e1.p} + 2 × (${g.e1.q}) − (${g.e1.r}). Puis remettez la mantisse entre 1 et 10.`,
       ],
-      success: [['sigma', 'La tablette s\'allume. Un message de Dr B., enregistré à 7 h 01…'], ['drb', '« Si vous lisez ceci, c\'est que l\'Approximateur est passé à l\'action. Il a piraté l\'horloge et le digicode du sous-sol. Les clés sont dans mon tiroir. Et vérifiez vos signes ! »']],
+      success: [['sigma', '**La tablette s\'allume !** Message de Dr B., enregistré à 7 h 01 :'], ['drb', '« L\'Approximateur a piraté **l\'horloge** et **le digicode** du sous-sol.\nLes clés sont dans **mon tiroir**.\nEt vérifiez vos signes ! »']],
     },
     {
       id: '1.2', scene: 'salle', obj: 'tiroir', title: 'Le tiroir à deux cadrans', notion: 'second-degre',
-      story: () => 'Le tiroir du bureau est fermé par deux cadrans. L\'Approximateur a collé une étiquette : « Les cadrans, ce sont les racines. J\'ai même factorisé pour vous. De rien. »',
+      story: () => 'Le tiroir est fermé par **deux cadrans**.\nÉtiquette de l\'Approximateur : « Les cadrans = **les racines**. J\'ai même factorisé pour vous. De rien. »',
       statement: (g) => sec({
         data: [`On considère le trinôme $P(x) = ${poly(g.e2.a, g.e2.b, g.e2.c)}$.`, `L\'Approximateur affirme que $P(x) = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$. <b>Attention : cette factorisation contient une erreur.</b>`],
         find: 'Résoudre l\'équation $P(x) = 0$ : les deux solutions sont les réglages des deux cadrans.',
@@ -83,11 +83,11 @@ export const level1 = {
         (g) => `Δ = (${g.e2.b})² − 4 × (${g.e2.a}) × (${g.e2.c}) = ${g.e2.b ** 2 - 4 * g.e2.a * g.e2.c}. Puis x = (−b ± √Δ) / (2a).`,
       ],
       reward: 'regle',
-      success: [['sigma', 'Le tiroir s\'ouvre. Dedans : une règle graduée et un mot. « Casier de la rangée x, colonne y. Résolvez, vous verrez. — B. »'], ['sigma', 'Une règle. Pour mesurer. Je précise, au cas où.']],
+      success: [['sigma', '**Le tiroir s\'ouvre !**\nDedans : une **règle graduée** 📏 et un mot de Dr B. :\n« Mon casier : **rangée x, colonne y**. »']],
     },
     {
       id: '1.3', scene: 'salle', obj: 'casiers', title: 'Les casiers', notion: 'systemes',
-      story: () => 'Dans le tiroir, un mot de Dr B. : « Les clés sont dans mon casier, rangée x, colonne y. Je ne l\'écris pas en clair, l\'Approximateur lit par-dessus mon épaule. »',
+      story: () => 'Mot de Dr B. :\n**« Les clés sont dans mon casier, rangée x, colonne y. »**\nPas en clair : l\'Approximateur lit par-dessus son épaule.',
       statement: (g) => sec({
         ctx: 'Le mur compte des casiers numérotés par rangée $x$ et colonne $y$ (entiers de 1 à 9).',
         data: [`« ${g.e3.a1} fois la rangée plus ${g.e3.b1} fois la colonne font ${g.e3.c1}. »`, `« ${g.e3.a2} fois la rangée moins ${g.e3.b2} fois la colonne font ${fmt(g.e3.c2)}. »`, `Autrement dit : $$\\begin{cases} ${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1} \\\\ ${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2} \\end{cases}$$`],
@@ -102,11 +102,11 @@ export const level1 = {
         'Combinaison : multipliez les équations pour que les y disparaissent quand on les additionne.',
         (g) => `Multipliez la 1re par ${g.e3.b2} et la 2e par ${g.e3.b1}, puis additionnez : ${g.e3.a1 * g.e3.b2 + g.e3.a2 * g.e3.b1}x = ${g.e3.c1 * g.e3.b2 + g.e3.c2 * g.e3.b1}.`,
       ],
-      success: [['sigma', 'Casier ouvert. Une feuille : « Quatre robots de l\'atelier m\'ont vu partir. Un seul ment : c\'est le complice. — B. »'], ['goal', 'Interroge les quatre robots au fond de la salle.']],
+      success: [['sigma', '**Casier ouvert !** Une feuille de Dr B. :\n« **4 robots** m\'ont vu partir. **Un seul ment** : c\'est le complice. »']],
     },
     {
       id: '1.4', scene: 'salle', obj: 'robots', title: 'L\'interrogatoire', notion: 'logique', kind: 'liars',
-      story: () => 'Quatre robots de l\'atelier ont vu Dr B. partir. L\'un d\'eux est le complice de l\'Approximateur… et il est le seul à mentir.',
+      story: () => '**4 robots** ont vu Dr B. partir.\nL\'un d\'eux est **le complice**… et c\'est **le seul à mentir**.',
       statement: (g) => sec({
         ctx: '<b>Règle :</b> exactement un robot ment (sa phrase est fausse) et c\'est le complice. Les trois autres disent la vérité.',
         data: g.e4.stmts.map((s, i) => `<b>${ROBOTS[i]}</b> : « ${sayText(s, i)} »`),
@@ -120,11 +120,11 @@ export const level1 = {
         (g) => `Ce n\'est pas ${ROBOTS[(g.e4.liar + 1) % 4]}, ni ${ROBOTS[(g.e4.liar + 2) % 4]}.`,
       ],
       reward: 'rapporteur',
-      success: [['robot', 'Bon, d\'accord. C\'est moi. L\'Approximateur m\'a promis des arrondis à vie. Tenez, son rapporteur, je n\'en veux plus.'], ['robot', 'Il a reprogrammé l\'horloge de la salle. Elle sait à quelle heure il est passé.'], ['goal', 'Examine l\'horloge au-dessus du tableau.']],
+      success: [['robot', '**Bon, d\'accord. C\'est moi.**\nL\'Approximateur m\'a promis des arrondis à vie. Tenez, son **rapporteur** 📐.'], ['robot', 'Il a reprogrammé **l\'horloge de la salle**. Elle sait à quelle heure il est passé.']],
     },
     {
       id: '1.5', scene: 'salle', obj: 'horloge', title: 'L\'horloge piratée', notion: 'exp-ln',
-      story: () => 'Au moment de l\'enlèvement, l\'Approximateur a lancé un compteur sur l\'horloge de la salle. Il ne s\'arrête jamais. Grave erreur : un compteur, ça se calcule.',
+      story: () => 'À l\'instant de l\'enlèvement, l\'Approximateur a lancé **un compteur** sur l\'horloge.\nUn compteur, ça **se calcule**.',
       statement: (g) => sec({
         data: [`La valeur du compteur suit $f(t) = a + b\\,e^{-kt}$, où $t$ est le temps en minutes écoulé <b>depuis l\'enlèvement</b>, et $b > 0$, $k > 0$.`, `La valeur limite est $a = ${g.e5.a}$.`, `Deux relevés sont affichés : <table class="data"><tr><th>Heure</th><td>7 h 50</td><td>8 h 00</td></tr><tr><th>Valeur de $f$</th><td>${fmt(g.e5.f1)}</td><td>${fmt(g.e5.f2)}</td></tr></table>`, 'On ne connaît ni $b$ ni l\'heure de l\'enlèvement, mais on sait que les deux relevés sont séparés de 10 minutes.'],
         find: 'La constante $k$ (en min⁻¹).',
@@ -138,12 +138,12 @@ export const level1 = {
         'Faites le quotient (f₁ − a) / (f₂ − a) : le b disparaît, il reste une exponentielle de k × (durée entre les relevés).',
         (g) => `(f₁ − a)/(f₂ − a) = e^(10k), donc k = ln(${fmt(g.e5.f1 - g.e5.a)} / ${fmt(g.e5.f2 - g.e5.a)}) / 10.`,
       ],
-      success: [['sigma', 'k est dans le carnet. Il manque juste… l\'heure. Coïncidence ? Non.']],
+      success: [['sigma', '**k est dans le carnet.**\nIl ne manque plus que… **l\'heure**.']],
       carnet: (g) => ({ k: `k ≈ ${fmt(g.e5.k, 4)} min⁻¹` }),
     },
     {
       id: '1.6', scene: 'salle', obj: 'horloge', title: 'L\'heure de l\'enlèvement', notion: 'exp-ln',
-      story: () => 'En fouillant les menus de l\'horloge, on trouve la valeur du compteur au moment où il a été lancé.',
+      story: () => 'Dans les menus de l\'horloge : la **valeur du compteur au lancement**.\nOn peut remonter le temps.',
       statement: (g) => sec({
         data: [`Même compteur : $f(t) = a + b\\,e^{-kt}$, avec $a = ${g.e5.a}$ et le $k$ trouvé à l\'énigme précédente (il est dans le carnet).`, `Au lancement ($t = 0$, instant de l\'enlèvement) : $f(0) = ${tex(g.e5.f0)}$.`, `À 8 h 00, le compteur valait $${tex(g.e5.f2)}$.`],
         find: '1) La valeur de $b$. 2) La durée $t$ écoulée entre l\'enlèvement et 8 h 00, en résolvant $f(t) = ' + tex(g.e5.f2) + '$. 3) L\'heure de l\'enlèvement.',
@@ -157,13 +157,13 @@ export const level1 = {
         'f(0) = a + b donne b. Ensuite résolvez a + b e^(−kt) = valeur de 8 h 00 : t = ln(b / (f − a)) / k.',
         (g) => `b = ${fmt(g.e5.f0 - g.e5.a)}. La durée est d\'environ ${Math.round(g.e6.t2 / 5) * 5} minutes… à vous d\'être plus précis, puis de remonter le temps depuis 8 h 00.`,
       ],
-      success: [['sigma', (g) => `${fmtTime(g.K1)}. Dr B. a été enlevé à ${fmtTime(g.K1)}. Je note : K1 = ${g.K1} minutes après minuit.`], ['sigma', 'Le robot a parlé du sous-sol. Le plan est punaisé au tableau.']],
+      success: [['sigma', (g) => `**Dr B. a été enlevé à ${fmtTime(g.K1)}.**\nJe note : K1 = ${g.K1} (minutes après minuit).`], ['sigma', 'Le robot a parlé du **sous-sol**. Le plan est punaisé **au tableau**.']],
       carnet: (g) => ({ K1: `K1 = ${g.K1} (heure de l\'enlèvement, en minutes)` }),
     },
     {
       id: '1.7', scene: 'salle', obj: 'plan', title: 'Le plan du sous-sol', notion: 'produit-scalaire', kind: 'measure',
       needs: ['regle', 'rapporteur'],
-      story: () => 'Au tableau, le plan du sous-sol. Dr B. a été emmené de A jusqu\'à B, puis vers C. La distance directe de A à C est le code de la porte, mais l\'Approximateur a effacé toutes les longueurs.',
+      story: () => '**Plan du sous-sol.** Dr B. a été emmené de A à B, puis vers C.\nLe code de la porte = **la distance AC**… mais les longueurs ont été effacées.',
       statement: () => sec({
         data: ['Le plan est à l\'échelle : <b>1 cm sur le plan représente 2 m en réalité</b>.', 'La règle 📏 mesure une longueur sur le plan (touchez deux points) ; le rapporteur 📐 mesure un angle (touchez trois points : un côté, le sommet, l\'autre côté).'],
         find: '1) Mesurer $BA$ et $BC$ sur le plan, et l\'angle $\\widehat{ABC}$. 2) Convertir les longueurs en mètres. 3) <b>Calculer</b> la distance réelle $AC$ (le triangle n\'est pas rectangle).',
@@ -177,12 +177,12 @@ export const level1 = {
         'Touchez la règle puis deux points pour mesurer, le rapporteur puis trois points pour l\'angle.',
         'AC² = BA² + BC² − 2 × BA × BC × cos(B). Calculatrice en degrés !',
       ],
-      success: [['sigma', (g) => `${fmt(g.K2, 2)} m. Joli. K2 = AC, dans le carnet.`], ['sigma', 'La porte du fond mène au sous-sol. Évidemment, elle a un digicode.']],
+      success: [['sigma', (g) => `**AC = ${fmt(g.K2, 2)} m.** Joli.\nK2 est dans le carnet.`], ['sigma', 'La porte du fond mène au **sous-sol**.\nÉvidemment, elle a un **digicode**.']],
       carnet: (g) => ({ K2: `K2 = AC ≈ ${fmt(g.K2, 3)} m` }),
     },
     {
       id: '1.8', scene: 'salle', obj: 'porte', title: 'Le digicode', notion: 'logique', kind: 'pipes',
-      story: () => 'Le digicode de la porte du sous-sol a été débranché par l\'Approximateur. Il faut le recâbler.',
+      story: () => 'Le **digicode** du sous-sol a été débranché.\nIl faut le **recâbler**.',
       statement: () => sec({
         ctx: 'Chaque tuile est un morceau de câble. Touchez une tuile pour la faire tourner d\'un quart de tour.',
         find: 'Former un chemin continu qui relie l\'entrée <b>IN</b> (à gauche) à la sortie <b>OUT</b> (à droite).',
@@ -190,12 +190,12 @@ export const level1 = {
       }),
       check: (v) => v.solved === true,
       hints: ['Partez de l\'entrée et avancez tuile par tuile.', 'Les tuiles en bordure ne doivent pas pointer vers l\'extérieur, sauf l\'entrée et la sortie.', 'Le circuit n\'a pas besoin d\'utiliser toutes les tuiles.'],
-      success: [['sigma', 'Bip. Porte ouverte. Le couloir du sous-sol. Ça sent le carton et le complot.']],
+      success: [['sigma', '**Bip. Porte ouverte !**\nLe couloir du sous-sol. Ça sent le carton… et le complot.']],
       unlockScene: 'couloir',
     },
     {
       id: '1.9', scene: 'couloir', obj: 'carton', title: 'La boîte de l\'Approximateur', notion: 'derivation',
-      story: () => 'Dans le couloir, un carton plat et une note de l\'Approximateur : « J\'ai fabriqué la plus grande boîte possible. Trouvez son volume, si vous savez dériver. Ha. »',
+      story: () => 'Un carton et une note de l\'Approximateur :\n« J\'ai fait **la plus grande boîte possible**. Trouvez son volume, si vous savez **dériver**. Ha. »',
       statement: (g) => sec({
         data: [`Une feuille de carton rectangulaire de $${g.e9.a}$ cm sur $${g.e9.b}$ cm (la largeur ${g.e9.a} cm est votre distance $AC$ arrondie au cm).`, 'On découpe un carré de côté $x$ (en cm) à chacun des 4 coins, puis on relève les bords : on obtient une boîte sans couvercle de hauteur $x$.'],
         find: '1) Exprimer le volume $V(x)$ de la boîte. 2) Trouver la valeur de $x$, entre 0 et ' + fmt(g.e9.a / 2, 1) + ' cm, qui rend ce volume maximal. 3) Calculer ce volume maximal.',
@@ -209,12 +209,12 @@ export const level1 = {
         (g) => `V(x) = x(${g.e9.a} − 2x)(${g.e9.b} − 2x), avec 0 < x < ${g.e9.a / 2}. Développez puis dérivez : V'(x) est un trinôme.`,
         (g) => `V'(x) = 12x² − ${4 * (g.e9.a + g.e9.b)}x + ${g.e9.a * g.e9.b}. Gardez la racine qui est dans l'intervalle.`,
       ],
-      success: [['sigma', (g) => `Volume maximal ${fmt(g.K3, 1)} cm³. K3 au carnet. L\'Approximateur va être vexé.`]],
+      success: [['sigma', (g) => `**Volume maximal : ${fmt(g.K3, 1)} cm³.**\nK3 au carnet. L\'Approximateur va être vexé.`]],
       carnet: (g) => ({ K3: `K3 = volume max ≈ ${fmt(g.K3, 1)} cm³` }),
     },
     {
       id: '1.10', scene: 'couloir', obj: 'terminal', title: 'Le journal du digicode', notion: 'regression',
-      story: () => 'Le vieux terminal du couloir affiche le journal du digicode. Dr B. a écrit dessus au feutre : « Prolongez la tendance jusqu\'à x = 20. »',
+      story: () => 'Le vieux terminal affiche **le journal du digicode**.\nAu feutre, Dr B. : « Prolongez la tendance jusqu\'à **x = 20**. »',
       statement: (g) => sec({
         data: [`Le journal donne 6 couples $(x\\,;\\,y)$ : <table class="data"><tr><th>$x$</th>${g.e10.xs.map((x) => `<td>${x}</td>`).join('')}</tr><tr><th>$y$</th>${g.e10.ys.map((y) => `<td>${fmt(y, 1)}</td>`).join('')}</tr></table>`, 'Les points sont presque alignés.'],
         find: '1) L\'équation $y = ax + b$ de la droite d\'ajustement par la méthode des moindres carrés (régression de $y$ en $x$). 2) La valeur de $y$ prévue par cette droite pour $x = 20$.',
@@ -227,11 +227,11 @@ export const level1 = {
         'a = cov(x, y) / var(x), puis b = ȳ − a x̄. La droite passe par le point moyen.',
         (g) => `x̄ = 7, ȳ ≈ ${fmt(g.e10.ys.reduce((s, v) => s + v, 0) / 6, 3)}. Il reste a, puis y = a × 20 + b.`,
       ],
-      success: [['sigma', 'Le terminal affiche : « Badges : voir trousseaux ». Il y en a trois, accrochés au mur.']],
+      success: [['sigma', '**Le terminal affiche : « Badges → trousseaux ».**\nIl y en a trois, au mur.']],
     },
     {
       id: '1.11', scene: 'couloir', obj: 'badges', title: 'Les trousseaux de badges', notion: 'probabilites',
-      story: () => 'Au mur, trois trousseaux de badges. Le trousseau 3 appartient à l\'Approximateur. Un seul badge suffit pour ouvrir la dernière porte.',
+      story: () => '**3 trousseaux de badges.** Le n° 3 est celui de **l\'Approximateur**.\nUn seul badge suffit pour ouvrir la dernière porte.',
       statement: (g) => sec({
         data: [`<table class="data"><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr><tr><th>Nombre de badges</th>${g.e11.n.map((n) => `<td>${n}</td>`).join('')}</tr><tr><th>Dont badges qui ouvrent</th>${g.e11.o.map((n) => `<td>${n}</td>`).join('')}</tr></table>`, 'On choisit un trousseau au hasard (chacun avec la probabilité 1/3), puis un badge au hasard dans ce trousseau (tous ses badges ont la même chance d\'être tirés).', 'On constate que le badge tiré <b>ouvre</b> la porte.'],
         find: 'La probabilité que ce badge provienne du trousseau 3, sachant qu\'il ouvre la porte.',
@@ -245,16 +245,15 @@ export const level1 = {
         'Faites un arbre : 1/3 pour chaque trousseau, puis la proportion de badges qui ouvrent. P(ouvre) = somme des trois branches.',
         'P(T₃ | O) = P(T₃ ∩ O) / P(O).',
       ],
-      success: [['sigma', (g) => `${fmt(g.e11.P, 3)}. K4 = ${g.K4}. Les quatre clés sont au carnet.`]],
+      success: [['sigma', (g) => `**P = ${fmt(g.e11.P, 3)}.** K4 = ${g.K4}.\nLes **quatre clés** sont au carnet. Direction la **dernière porte** ★.`]],
       carnet: (g) => ({ K4: `K4 = ${g.K4} (probabilité × 1000)` }),
       final: true,
     },
   ],
 
   outro: [
-    ['narr', 'La dernière porte s\'ouvre sur un écran. Une grille de nombres défile, puis une signature : « L\'Approximateur ».'],
-    ['sigma', 'Un message chiffré. Avec une matrice. Évidemment.'],
-    ['drb', '« K1, K2, K3, K4… Gardez-les précieusement. Et apprenez les matrices. Vite. »'],
-    ['sigma', 'Niveau 1 terminé. Je dois admettre que je ne m\'y attendais pas. Le niveau 2 arrive bientôt.'],
+    ['narr', 'La dernière porte s\'ouvre sur **un écran**.\nUne grille de nombres défile… puis une signature : **« L\'Approximateur »**.'],
+    ['sigma', '**Un message chiffré. Avec une matrice.** Évidemment.'],
+    ['drb', '« Gardez **K1, K2, K3, K4** précieusement.\nEt apprenez **les matrices**. Vite. »'],
   ],
 };

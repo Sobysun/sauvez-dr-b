@@ -119,7 +119,7 @@ table.data th { background: #f3ead8; }
 .dav svg { width: 60px; height: 60px; }
 .dbody { flex: 1; min-width: 0; }
 .dname { font-weight: 900; color: var(--violet); font-size: 13px; margin-bottom: 2px; }
-.dtext { font-size: 15.5px; line-height: 1.4; font-weight: 600; }
+.dtext { font-size: 15.5px; line-height: 1.45; font-weight: 500; }
 .dnext { font-size: 11px; opacity: .5; text-align: right; margin-top: 4px; font-weight: 700; }
 .introbg { position: fixed; inset: 0; z-index: 57; background: #2b1d4f; display: flex; align-items: flex-start; }
 .introbg svg { width: 100%; height: 62vh; }
@@ -216,3 +216,5 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .winstory { display: grid; gap: 6px; max-height: 28vh; overflow: auto; }
 .winbox { max-height: 94vh; overflow: auto; }
 .mfoot { margin-top: 16px; }
+.dtext b, .winbox .say b, .bubble .btx b { font-weight: 900; color: var(--violet); }
+.winbox .say span, .bubble .btx { font-weight: 500; line-height: 1.45; }

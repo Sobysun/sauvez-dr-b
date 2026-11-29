@@ -16,6 +16,8 @@ const LEVELS = { 1: level1 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = (x, g) => (typeof x === 'function' ? x(g) : x);
+// Texte de dialogue : **gras** et retours à la ligne
+const rich = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 function math(html) {
   const k = window.katex; if (!k) return html;
   const r = (t, d) => { try { return k.renderToString(t, { displayMode: d, throwOnError: false }); } catch { return t; } };
@@ -47,7 +49,7 @@ function say(lines, bgArt) {
       if (!l) { box.hidden = true; box.onclick = null; if (bg) bg.remove(); resolve(); return; }
       const [who, text] = l;
       $('dav').innerHTML = AV[who] || AV.narr; $('dname').textContent = NAMES[who] ?? '';
-      $('dtext').textContent = val(text, G);
+      $('dtext').innerHTML = rich(val(text, G));
       box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     };
     box.onclick = next;
@@ -133,7 +135,7 @@ function openEnv(p) {
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
   $('eCalc').hidden = false; curPad = null;
-  $('eScene').innerHTML = sceneSVG(p.scene, p.obj) + `<div class="bubble"><div class="bav">${AV[p.storyWho || 'sigma']}</div><div class="btx">${math(esc(val(p.story, G)))}</div></div>`;
+  $('eScene').innerHTML = sceneSVG(p.scene, p.obj) + `<div class="bubble"><div class="bav">${AV[p.storyWho || 'sigma']}</div><div class="btx">${math(rich(val(p.story, G)))}</div></div>`;
   const done = !!S.solved[p.id], hintsSeen = S.hints[p.id] || 0, card = $('eCard');
   card.innerHTML = `<span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
     <div class="stmt">${math(val(p.statement, G))}</div><div id="pw"></div><div id="kpw"></div><div id="fb"></div>
@@ -195,7 +197,7 @@ function confetti() {
 function winScreen(p, first) {
   sfx('win'); confetti();
   const n = starsFor(p.id) || 1, w = $('win'); w.hidden = false;
-  const story = first && p.success ? p.success.map(([who, t]) => `<div class="say">${AV[who] || AV.narr}<span>${esc(val(t, G))}</span></div>`).join('') : `<div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>`;
+  const story = first && p.success ? p.success.map(([who, t]) => `<div class="say">${AV[who] || AV.narr}<span>${rich(val(t, G))}</span></div>`).join('') : `<div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>`;
   w.innerHTML = `<div class="winbox"><div class="winart">${sceneSVG(p.scene, p.obj, true)}</div><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     <div class="winstory">${story}</div>
     ${first && p.reward ? `<div class="reward">Nouvel outil : ${TOOLS[p.reward].icon} ${TOOLS[p.reward].name}</div>` : ''}
