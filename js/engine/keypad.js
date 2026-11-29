@@ -38,5 +38,5 @@ export function keypad(fields, onSubmit) {
   };
   window.addEventListener('keydown', onKey);
   render(); wrap.append(lcds, pad);
-  return { el: wrap, clear: () => { for (const k in vals) vals[k] = ''; render(); } };
+  return { el: wrap, clear: () => { for (const k in vals) vals[k] = ''; render(); }, put: (txt) => { vals[cur] = String(txt).slice(0, 14); render(); }, label: () => fields.find((f) => f.key === cur).label };
 }

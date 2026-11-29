@@ -66,7 +66,7 @@ function mapNodes() {
 }
 function currentId() { const p = L.puzzles.find((q) => !S.solved[q.id]); return p ? p.id : 'boss1'; }
 function renderMap(scrollToCurrent = true) {
-  show('map');
+  show('map'); curPad = null;
   $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name;
   $('mapStars').textContent = `★ ${totalStars()} / ${L.puzzles.length * 3}`;
   const nodes = mapNodes(); const inner = $('mapInner');
@@ -132,12 +132,12 @@ function openEnv(p) {
   sfx('open'); if ($('env').hidden) history.pushState({ e: 1 }, ''); show('env');
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
-  $('eCalc').hidden = !S.tools.includes('sigma');
+  $('eCalc').hidden = false; curPad = null;
   $('eScene').innerHTML = sceneSVG(p.scene, p.obj) + `<div class="bubble"><div class="bav">${AV[p.storyWho || 'sigma']}</div><div class="btx">${math(esc(val(p.story, G)))}</div></div>`;
   const done = !!S.solved[p.id], hintsSeen = S.hints[p.id] || 0, card = $('eCard');
   card.innerHTML = `<span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
     <div class="stmt">${math(val(p.statement, G))}</div><div id="pw"></div><div id="kpw"></div><div id="fb"></div>
-    <div class="tools2"><button class="pill" id="ph">💡 Indice ${hintsSeen}/3</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">✏️ Notes</button>' : ''}</div>
+    <div class="tools2"><button class="pill" id="ph">💡 Indice ${hintsSeen}/3</button><button class="pill" id="pc">🧮 Calculatrice</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">✏️ Notes</button>' : ''}</div>
     <div id="hs"></div>`;
   card.scrollTop = 0;
   const hs = $('hs');
@@ -150,6 +150,7 @@ function openEnv(p) {
     hs.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
   $('pl').onclick = () => openFiche(p.notion);
+  $('pc').onclick = openCalc;
   if ($('pn')) $('pn').onclick = openCarnet;
   $('eBack').onclick = () => { sfx('tap'); if (history.state && history.state.e) history.back(); else renderMap(); };
   const submit = (v) => checkAnswer(p, v);
@@ -159,7 +160,7 @@ function openEnv(p) {
     $('eScene').querySelectorAll('.rb').forEach((r) => (r.onclick = () => submit({ pick: +r.dataset.i })));
   }
   if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true })).el);
-  if (p.inputs) $('kpw').appendChild(keypad(p.inputs, submit).el);
+  if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); }
   if (done) $('fb').innerHTML = '<div class="hint">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
 }
 
@@ -245,14 +246,14 @@ function openFiche(k, back) {
   openModal(`<h2>${esc(f.title)}</h2><div class="fiche">${math(f.body)}</div>${back ? '<div class="actions"><button class="btn alt" id="fb2">← Retour</button></div>' : ''}`);
   if (back) $('fb2').onclick = () => back();
 }
+let curPad = null;
 function openCalc() {
-  if (!S.tools.includes('sigma')) return;
   const keys = ['7', '8', '9', '÷', '(', '4', '5', '6', '×', ')', '1', '2', '3', '−', '^', '0', ',', 'π', '+', '√(', 'ln(', 'exp(', 'sin(', 'cos(', 'tan(', 'ans', 'e', 'C', '⌫', '='];
   openModal(`<h2>🧮 SIGMA</h2><div class="calc"><div class="cscreen"><div class="hist" id="ch"></div><div id="cr">0</div></div>
     <input id="ci" autocomplete="off" inputmode="none" placeholder="ex. ln(26/21)/10"><div class="keys">${keys.map((k) => `<button data-k="${k}" class="${k === '=' ? 'eq' : ''}">${k}</button>`).join('')}</div>
-    <div class="actions"><button class="btn alt" id="cdeg">Angles : ${S.deg === false ? 'radians' : 'degrés'}</button></div></div>`);
+    <div class="actions">${curPad ? `<button class="btn" id="cuse">↵ Mettre le résultat dans « ${esc(curPad.label())} »</button>` : ''}<button class="btn alt" id="cdeg">Angles : ${S.deg === false ? 'radians' : 'degrés'}</button></div></div>`);
   const inp = $('ci'), res = $('cr'), hist = $('ch'); let ans = S.ans || 0;
-  const run = () => { try { const v = evaluate(inp.value, { deg: S.deg !== false, ans }); ans = v; S.ans = v; res.textContent = fmt(v, 8); hist.insertAdjacentHTML('beforeend', `<div>${esc(inp.value)} = ${fmt(v, 8)}</div>`); hist.scrollTop = 1e6; inp.value = ''; } catch (e) { res.textContent = e.message; } };
+  const run = () => { try { const v = evaluate(inp.value, { deg: S.deg !== false, ans }); ans = v; S.ans = v; S.ansShown = true; res.textContent = fmt(v, 8); hist.insertAdjacentHTML('beforeend', `<div>${esc(inp.value)} = ${fmt(v, 8)}</div>`); hist.scrollTop = 1e6; inp.value = ''; } catch (e) { res.textContent = e.message; } };
   inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
   document.querySelectorAll('.calc [data-k]').forEach((b) => (b.onclick = () => {
     sfx('key'); const k = b.dataset.k;
@@ -260,6 +261,10 @@ function openCalc() {
     inp.value += k;
   }));
   $('cdeg').onclick = () => { S.deg = S.deg === false; persist(); openCalc(); };
+  if ($('cuse')) $('cuse').onclick = () => {
+    if (!S.ansShown) { toast('Faites d\'abord un calcul.'); return; }
+    curPad.put(fmt(ans, 6).replace('−', '−')); closeModal(); toast('Résultat placé dans la réponse. Vérifiez l\'arrondi demandé !', 3000);
+  };
 }
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
