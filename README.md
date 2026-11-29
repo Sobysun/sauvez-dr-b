@@ -11,7 +11,7 @@ Escape game mathématique pour étudiants d'IUT : Dr B. a été enlevé par l'Ap
 | Dossier | Contenu |
 | --- | --- |
 | `js/app.js` | Boucle de jeu, interface, sauvegarde, certificat |
-| `js/scene3d.js` | Décors 3D procéduraux (Three.js) |
+| `js/art.js` | Illustrations SVG des décors et des mondes |
 | `js/levels/` | Données, textes et générateurs de chaque niveau ; bibliothèque des notions |
 | `js/puzzles/` | Énigmes interactives (menteurs, circuit, plan mesurable) |
 | `js/engine/` | Aléatoire déterministe, nombres, sauvegarde, calculatrice SIGMA, répliques |
@@ -25,4 +25,4 @@ Escape game mathématique pour étudiants d'IUT : Dr B. a été enlevé par l'Ap
 
 ## Licences
 
-Code du jeu : © Dr M. S. Bendilmi. Bibliothèques incluses : [three.js](https://threejs.org) (MIT), [KaTeX](https://katex.org) (MIT).
+Code du jeu : © Dr M. S. Bendilmi. Bibliothèque incluse : [KaTeX](https://katex.org) (MIT).

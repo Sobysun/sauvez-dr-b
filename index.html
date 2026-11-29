@@ -2,10 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sauvez Dr B. !</title>
 <meta name="description" content="Un escape game mathématique : sauvez Dr B. avec des maths.">
-<meta name="theme-color" content="#14202b">
+<meta name="theme-color" content="#5b3cc4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -16,29 +16,33 @@
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/style.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<canvas id="world"></canvas>
 
-<div id="hud" hidden>
-  <div class="top">
-    <div class="lvl"><span id="lvlnum">Niveau 1</span><b id="lvltitle"></b></div>
-    <div class="btns">
-      <button id="bNav" class="navbtn" hidden></button>
-      <button id="bCalc" title="SIGMA" hidden>🧮</button>
-      <button id="bCarnet" title="Carnet">📓</button>
-      <button id="bLib" title="Bibliothèque">📚</button>
-      <button id="bMenu" title="Menu">☰</button>
-    </div>
-  </div>
-  <div id="goal" class="goal"></div>
+<!-- Carte de progression -->
+<section id="map" class="screen" hidden>
+  <header class="mapbar">
+    <div class="who"><span class="av" id="mapAv"></span><div><b id="mapName"></b><small id="mapStars"></small></div></div>
+    <div class="mbtns"><button id="bLib" title="Bibliothèque">📚</button><button id="bCarnet" title="Carnet">📓</button><button id="bMenu" title="Menu">☰</button></div>
+  </header>
+  <div id="mapScroll" class="mapscroll"><div id="mapInner" class="mapinner"></div></div>
   <div id="tools" class="tools"></div>
-</div>
+</section>
+
+<!-- Environnement d'une énigme -->
+<section id="env" class="screen" hidden>
+  <header class="envbar">
+    <button id="eBack" class="round" title="Retour à la carte">‹</button>
+    <div class="etitle"><small id="eNum"></small><b id="eTitle"></b></div>
+    <button id="eCalc" class="round" title="SIGMA">🧮</button>
+  </header>
+  <div id="eScene" class="escene"></div>
+  <div id="eCard" class="ecard"></div>
+</section>
 
 <div id="dialog" hidden><div class="dav" id="dav"></div><div class="dbody"><div class="dname" id="dname"></div><div class="dtext" id="dtext"></div><div class="dnext">Toucher pour continuer ▸</div></div></div>
-
 <div id="modal" hidden><div class="mbox"><button class="xclose" id="mclose" aria-label="Fermer">✕</button><div id="mcontent"></div></div></div>
+<div id="win" hidden></div>
 
 <div id="start" class="start">
   <div class="card">

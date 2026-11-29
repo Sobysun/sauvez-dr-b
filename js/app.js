@@ -1,206 +1,247 @@
-// Sauvez Dr B. ! — boucle de jeu, interface, sauvegarde.
-import { World } from './scene3d.js';
+// Sauvez Dr B. ! — carte de progression façon « saga », environnements 2D, sauvegarde.
 import { level1 } from './levels/level1.js';
 import { LIBRARY } from './levels/library.js';
 import * as Store from './engine/state.js';
 import { codeFrom, normId } from './engine/rng.js';
-import { wrongLine, rightLine, lockedLine, missingToolLine, TOOLS } from './engine/sigma.js';
+import { wrongLine, rightLine, TOOLS } from './engine/sigma.js';
 import { AV, NAMES } from './engine/avatars.js';
 import { evaluate } from './engine/calc.js';
 import { fmt } from './engine/num.js';
+import { keypad } from './engine/keypad.js';
+import { sfx, setSound } from './engine/sound.js';
+import { sceneSVG, WORLDS } from './art.js';
 import { measureWidget, liarsWidget, pipesWidget } from './puzzles/widgets.js';
 
 const LEVELS = { 1: level1 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-// ---------- Rendu des maths ----------
+const val = (x, g) => (typeof x === 'function' ? x(g) : x);
 function math(html) {
   const k = window.katex; if (!k) return html;
   const r = (t, d) => { try { return k.renderToString(t, { displayMode: d, throwOnError: false }); } catch { return t; } };
   return html.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => r(t, true)).replace(/\$([^$\n]+?)\$/g, (_, t) => r(t, false));
 }
-const val = (x, g) => (typeof x === 'function' ? x(g) : x);
 
-// ---------- État ----------
-let S = null, L = null, G = null, world = null, busy = false;
-let lastTick = performance.now();
+let S = null, L = null, G = null;
 const persist = () => { if (S) Store.save(S); };
-
 function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
+const show = (id) => ['map', 'env'].forEach((s) => ($(s).hidden = s !== id));
+
+// ---------- Étoiles ----------
+function starsFor(id) {
+  if (!S.solved[id]) return 0;
+  const h = S.hints[id] || 0, e = (S.errorsAtSolve && S.errorsAtSolve[id]) ?? S.errors[id] ?? 0;
+  return h === 0 && e <= 1 ? 3 : h <= 1 && e <= 3 ? 2 : 1;
+}
+const totalStars = () => L.puzzles.reduce((a, p) => a + starsFor(p.id), 0);
 
 // ---------- Dialogues ----------
-function say(lines) {
+function say(lines, bgArt) {
   return new Promise((resolve) => {
     const list = lines.slice(); const box = $('dialog');
+    let bg = null;
+    if (bgArt && list.length) { bg = document.createElement('div'); bg.className = 'introbg'; bg.innerHTML = bgArt; document.body.appendChild(bg); }
     const next = () => {
+      sfx('tap');
       const l = list.shift();
-      if (!l) { box.hidden = true; box.onclick = null; resolve(); return; }
-      const [who, text] = l; const t = val(text, G);
+      if (!l) { box.hidden = true; box.onclick = null; if (bg) bg.remove(); resolve(); return; }
+      const [who, text] = l;
       $('dav').innerHTML = AV[who] || AV.narr; $('dname').textContent = NAMES[who] ?? '';
-      $('dtext').innerHTML = math(esc(t).replace(/\$([^$]+)\$/g, (m) => m));
-      if (who === 'goal') setGoal(t);
+      $('dtext').textContent = val(text, G);
       box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     };
     box.onclick = next; next();
   });
 }
 
-// ---------- Progression ----------
-const pkey = (p) => p.id;
-function currentStep() {
-  for (const k of ['crayon', 'sigma']) if (!S.tools.includes(L.pickups[k].tool)) return { type: 'pickup', key: k, ...L.pickups[k] };
-  const p = L.puzzles.find((q) => !S.solved[q.id]);
-  return p ? { type: 'puzzle', ...p } : { type: 'end', scene: 'couloir', obj: 'ecran' };
+// ---------- Carte ----------
+const NODE_GAP = 108;
+function mapNodes() {
+  const nodes = L.puzzles.map((p, i) => ({ world: 1, id: p.id, label: i + 1, p }));
+  nodes.push({ world: 1, id: 'boss1', label: '★', boss: true });
+  for (let w = 2; w <= 6; w++) for (let k = 0; k < 4; k++) nodes.push({ world: w, id: `w${w}.${k}`, label: '', locked: true, soon: true });
+  return nodes;
 }
-function setGoal(text) { $('goal').textContent = text ? '🎯 ' + text : ''; }
-function goalFor(step) {
-  if (step.type === 'pickup') return step.key === 'crayon' ? 'Fouille le bureau de Dr B.' : 'Regarde sous la pile de copies.';
-  if (step.type === 'end') return 'Ouvre la dernière porte, au bout du couloir.';
-  return `${step.title}`;
-}
-function refresh() {
-  const step = currentStep();
-  const sceneOK = !step.scene || step.scene === world.curName;
-  world.setMarker(sceneOK ? step.obj : (world.curName === 'salle' ? 'porte' : null));
-  setGoal(sceneOK ? goalFor(step) : (world.curName === 'salle' ? 'Direction le couloir du sous-sol (porte du fond).' : 'Retourne dans la salle de TD.'));
-  // Navigation entre scènes
-  const couloirOpen = !!S.solved['1.8'];
-  const nav = $('bNav'); nav.hidden = !couloirOpen;
-  nav.textContent = world.curName === 'salle' ? '⬇ Sous-sol' : '⬆ Salle de TD';
-  // Outils
-  const tb = $('tools'); tb.innerHTML = '';
-  S.tools.forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; if (refresh.fresh === t) b.classList.add('new'); b.onclick = () => (t === 'sigma' ? openCalc() : toast(`${TOOLS[t].name} : ${TOOLS[t].desc}`, 3500)); tb.appendChild(b); });
-  refresh.fresh = null;
-  $('bCalc').hidden = !S.tools.includes('sigma');
-}
-function giveTool(t) { if (!S.tools.includes(t)) { S.tools.push(t); refresh.fresh = t; toast(`${TOOLS[t].icon} ${TOOLS[t].name} ajouté à l'inventaire`); } }
-
-async function onPick(obj) {
-  if (busy || !$('modal').hidden || !$('dialog').hidden) return;
-  const step = currentStep();
-  if (obj === 'porte' && world.curName === 'salle' && S.solved['1.8']) { goScene('couloir'); return; }
-  // Objets à ramasser
-  for (const k in L.pickups) {
-    const pk = L.pickups[k];
-    if (pk.obj === obj && pk.scene === world.curName) {
-      if (S.tools.includes(pk.tool)) { toast('Déjà pris.'); return; }
-      if (step.type === 'pickup' && step.key !== k && k === 'sigma') { await say([['narr', 'Une pile de copies. Quelque chose clignote dessous… mais d\'abord, il te faut de quoi écrire.']]); return; }
-      busy = true; world.focus(obj); giveTool(pk.tool); persist(); refresh(); await say(pk.lines); busy = false; world.home(); refresh(); return;
-    }
-  }
-  if (obj === 'ecran') { if (step.type === 'end') return finishLevel(); await say([['approx', 'Accès refusé. Il vous faut un badge. Et un cerveau. Surtout un cerveau.']]); return; }
-  const p = L.puzzles.find((q) => q.obj === obj && q.scene === world.curName && (!S.solved[q.id] || true));
-  const candidates = L.puzzles.filter((q) => q.obj === obj && q.scene === world.curName);
-  if (!candidates.length) return;
-  const open = candidates.find((q) => !S.solved[q.id]);
-  if (!open) { toast('Énigme déjà résolue ✔'); return; }
-  if (step.type !== 'puzzle' || step.id !== open.id) { await say([['sigma', step.type === 'pickup' ? 'Trouvez d\'abord ce qu\'il y a sur le bureau.' : lockedLine()]]); return; }
-  const miss = (open.needs || []).find((t) => !S.tools.includes(t));
-  if (miss) { await say([['sigma', missingToolLine(miss)]]); return; }
-  world.focus(obj); setTimeout(() => openPuzzle(open), 450); void p;
-}
-
-function goScene(name) { world.load(name); S.scene = name; persist(); refresh(); }
-
-// ---------- Modales ----------
-function openModal(html, onClose) {
-  world && world.setMarker(null);
-  $('mcontent').innerHTML = html; $('modal').hidden = false; $('mcontent').scrollTop = 0;
-  $('mclose').onclick = () => closeModal(onClose);
-}
-function ask(msg, yes = 'Oui', no = 'Annuler') {
-  return new Promise((res) => {
-    openModal(`<h2>Confirmation</h2><p>${esc(msg)}</p><div class="actions"><button class="btn warn" id="qy">${yes}</button><button class="btn alt" id="qn">${no}</button></div>`, () => res(false));
-    $('qy').onclick = () => { closeModal(); res(true); }; $('qn').onclick = () => { closeModal(); res(false); };
+function currentId() { const p = L.puzzles.find((q) => !S.solved[q.id]); return p ? p.id : 'boss1'; }
+function renderMap(scrollToCurrent = true) {
+  show('map');
+  $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name;
+  $('mapStars').textContent = `★ ${totalStars()} / ${L.puzzles.length * 3}`;
+  const nodes = mapNodes(); const inner = $('mapInner');
+  const W = Math.min(window.innerWidth, 520);
+  const worldsY = {}; let y = 150; const pos = []; let curWorld = 0;
+  nodes.forEach((n, i) => {
+    if (n.world !== curWorld) { y += curWorld ? 160 : 40; worldsY[n.world] = { start: y - 90 }; curWorld = n.world; }
+    pos.push({ x: W / 2 + Math.sin(i * 0.95) * (W * 0.27), y }); y += NODE_GAP; worldsY[n.world].end = y;
   });
+  const H = y + 120, flip = (yy) => H - yy;
+  let html = '';
+  WORLDS.forEach((w) => {
+    const r = worldsY[w.n]; if (!r) return;
+    const top = flip(r.end + 50), bottom = flip(r.start - 40);
+    html += `<div class="world" style="top:${top}px;height:${bottom - top}px;background:linear-gradient(${w.c2},${w.c1})"></div>`;
+    html += `<div class="wbanner" style="top:${bottom - 70}px"><small>Monde ${w.n}</small>${esc(w.name)}</div>`;
+    if (w.n > 1) html += `<div class="wsoon" style="top:${(top + bottom) / 2 - 16}px">🔒 Bientôt</div>`;
+    for (let k = 0; k < 3; k++) html += `<div class="deco" style="left:${k % 2 ? 6 : 80}%;top:${top + 70 + k * ((bottom - top - 160) / 3)}px">${w.deco}</div>`;
+  });
+  const pts = pos.map((p) => `${p.x.toFixed(1)},${flip(p.y)}`).join(' ');
+  html += `<svg class="path" viewBox="0 0 ${W} ${H}" style="height:${H}px"><polyline points="${pts}" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 6)"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/></svg>`;
+  const curId = currentId(), lvlDone = S.completed.includes(1);
+  nodes.forEach((n, i) => {
+    const x = pos[i].x, yy = flip(pos[i].y);
+    const solved = (n.p && S.solved[n.id]) || (n.boss && lvlDone);
+    const unlocked = !n.locked && (solved || n.id === curId);
+    let cls = 'node' + (n.boss ? ' boss' : '') + (solved ? ' done' : unlocked ? '' : ' locked') + (n.id === curId && !lvlDone ? ' cur' : '');
+    const label = unlocked || solved ? n.label : n.soon ? '' : '🔒';
+    const st = n.p && solved ? `<span class="stars">${'⭐'.repeat(starsFor(n.id))}${'☆'.repeat(3 - starsFor(n.id))}</span>` : '';
+    const tag = n.id === curId && !lvlDone ? `<span class="tag">${esc(n.p ? n.p.title : 'Dernière porte')}</span>` : '';
+    html += `<button class="${cls}" data-id="${n.id}" style="left:${x}px;top:${yy}px">${label}${st}${tag}</button>`;
+    if (n.id === curId && !lvlDone) html += `<div class="token" style="left:${x}px;top:${yy}px">${AV.sigma}</div>`;
+  });
+  inner.style.height = `${H}px`; inner.innerHTML = html;
+  inner.querySelectorAll('.node').forEach((b) => (b.onclick = () => onNode(b.dataset.id)));
+  renderTools();
+  if (scrollToCurrent) {
+    const cur = inner.querySelector('.node.cur') || inner.querySelector('.node.boss');
+    const sc = $('mapScroll');
+    requestAnimationFrame(() => { sc.scrollTop = cur ? cur.offsetTop - sc.clientHeight * 0.6 : sc.scrollHeight; });
+  }
 }
-function closeModal(cb) { $('modal').hidden = true; $('mcontent').innerHTML = ''; if (world) { world.home(); if (S) refresh(); } cb && cb(); }
+function renderTools() {
+  const tb = $('tools'); tb.innerHTML = '';
+  S.tools.forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; if (renderTools.fresh === t) b.classList.add('new'); b.onclick = () => (t === 'sigma' ? openCalc() : toast(`${TOOLS[t].name} : ${TOOLS[t].desc}`, 3500)); tb.appendChild(b); });
+  renderTools.fresh = null;
+}
+function giveTool(t) { if (!S.tools.includes(t)) { S.tools.push(t); renderTools.fresh = t; } }
 
-function openPuzzle(p) {
-  const hintsSeen = S.hints[p.id] || 0;
-  const html = `<span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span><h2>${esc(p.title)}</h2>
-    <div class="story">${math(val(p.story, G))}</div><div class="stmt">${math(val(p.statement, G))}</div>
-    <div id="pw"></div>
-    ${p.inputs ? `<form class="inputs" id="pf">${p.inputs.map((i) => `<label>${esc(i.label)}<input name="${i.key}" ${i.kind === 'time' ? 'type="text" placeholder="7 h 25"' : 'inputmode="decimal" autocomplete="off"'}></label>`).join('')}</form>` : ''}
-    <div class="actions">${p.inputs ? '<button class="btn go" id="pv">Valider</button>' : ''}<button class="btn alt" id="ph">💡 Indice (<span id="hc">${hintsSeen}</span>/3)</button><button class="btn alt" id="pl">📚 Fiche</button></div>
-    <div class="hints" id="hs"></div><div id="fb"></div>`;
-  openModal(html);
-  const hs = $('hs'); for (let i = 0; i < hintsSeen; i++) hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[i], G)))}</div>`);
+function onNode(id) {
+  sfx('tap');
+  if (id.startsWith('w')) { toast('Ce monde arrive bientôt. En attendant, révisez les matrices.'); return; }
+  if (id === 'boss1') { if (currentId() === 'boss1') return finishLevel(); toast('🔒 Résolvez d\'abord toutes les énigmes du monde.'); return; }
+  const p = L.puzzles.find((q) => q.id === id);
+  if (!S.solved[id] && id !== currentId()) { toast('🔒 Finissez d\'abord l\'énigme précédente.'); return; }
+  const miss = (p.needs || []).find((t) => !S.tools.includes(t));
+  if (miss) { toast(`Il vous manque : ${TOOLS[miss].name}`); return; }
+  openEnv(p);
+}
+
+// ---------- Environnement d'une énigme ----------
+function openEnv(p) {
+  sfx('open'); show('env');
+  const idx = L.puzzles.indexOf(p) + 1;
+  $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
+  $('eCalc').hidden = !S.tools.includes('sigma');
+  $('eScene').innerHTML = sceneSVG(p.scene, p.obj) + `<div class="bubble"><div class="bav">${AV[p.storyWho || 'sigma']}</div><div class="btx">${math(esc(val(p.story, G)))}</div></div>`;
+  const done = !!S.solved[p.id], hintsSeen = S.hints[p.id] || 0, card = $('eCard');
+  card.innerHTML = `<span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
+    <div class="stmt">${math(val(p.statement, G))}</div><div id="pw"></div><div id="kpw"></div><div id="fb"></div>
+    <div class="tools2"><button class="pill" id="ph">💡 Indice ${hintsSeen}/3</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">✏️ Notes</button>' : ''}</div>
+    <div id="hs"></div>`;
+  card.scrollTop = 0;
+  const hs = $('hs');
+  for (let i = 0; i < hintsSeen; i++) hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[i], G)))}</div>`);
   $('ph').onclick = () => {
-    const n = S.hints[p.id] || 0; if (n >= 3) { toast('Plus d\'indice. Il reste la fiche de la bibliothèque.'); return; }
-    S.hints[p.id] = n + 1; persist(); $('hc').textContent = n + 1;
+    const n = S.hints[p.id] || 0; if (n >= 3) { toast('Plus d\'indice : ouvrez la fiche.'); return; }
+    if (!S.solved[p.id]) { S.hints[p.id] = n + 1; persist(); }
+    sfx('tap'); $('ph').textContent = `💡 Indice ${n + 1}/3`;
     hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[n], G)))}</div>`);
+    hs.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
-  $('pl').onclick = () => openFiche(p.notion, () => openPuzzle(p));
-  const pw = $('pw');
-  const submit = (values) => checkAnswer(p, values);
-  if (p.kind === 'measure') pw.appendChild(measureWidget(G, S.tools).el);
-  if (p.kind === 'liars') pw.appendChild(liarsWidget(G, (i) => submit({ pick: i })).el);
-  if (p.kind === 'pipes') pw.appendChild(pipesWidget(G, () => submit({ solved: true })).el);
-  if (p.inputs) {
-    const form = $('pf');
-    const go = (e) => { e && e.preventDefault(); const v = {}; new FormData(form).forEach((x, k) => (v[k] = x)); submit(v); };
-    form.onsubmit = go; $('pv').onclick = go;
+  $('pl').onclick = () => openFiche(p.notion);
+  if ($('pn')) $('pn').onclick = openCarnet;
+  $('eBack').onclick = () => { sfx('tap'); renderMap(); };
+  const submit = (v) => checkAnswer(p, v);
+  if (p.kind === 'measure') $('pw').appendChild(measureWidget(G, S.tools).el);
+  if (p.kind === 'liars') {
+    $('pw').appendChild(liarsWidget(G, (i) => submit({ pick: i })).el);
+    $('eScene').querySelectorAll('.rb').forEach((r) => (r.onclick = () => submit({ pick: +r.dataset.i })));
   }
+  if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true })).el);
+  if (p.inputs) $('kpw').appendChild(keypad(p.inputs, submit).el);
+  if (done) $('fb').innerHTML = '<div class="hint">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
 }
 
-function feedback(kind, text, who = 'sigma') {
-  $('fb').innerHTML = `<div class="feedback ${kind}"><div class="av">${AV[who]}</div><div class="bubble">${esc(text)}</div></div>`;
-  $('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-
-async function checkAnswer(p, values) {
+function checkAnswer(p, values) {
   if (p.check(values, G)) {
-    S.solved[p.id] = true;
-    if (p.reward) giveTool(p.reward);
-    if (p.carnet) S.carnet = { ...(S.carnet || {}), ...p.carnet(G) };
-    persist();
-    feedback('good', rightLine(S.settings.gentle));
-    setTimeout(async () => {
-      closeModal(); refresh();
-      await say(p.success || []);
-      if (p.unlockScene) { await say([['goal', 'La porte du sous-sol est ouverte.']]); }
-      refresh();
-    }, 900);
+    const first = !S.solved[p.id];
+    if (first) {
+      S.solved[p.id] = true; S.errorsAtSolve = S.errorsAtSolve || {}; S.errorsAtSolve[p.id] = S.errors[p.id] || 0;
+      if (p.reward) giveTool(p.reward);
+      if (p.carnet) S.carnet = { ...(S.carnet || {}), ...p.carnet(G) };
+      persist();
+    }
+    winScreen(p, first);
   } else {
-    S.errors[p.id] = (S.errors[p.id] || 0) + 1; persist();
+    sfx('wrong');
+    if (!S.solved[p.id]) { S.errors[p.id] = (S.errors[p.id] || 0) + 1; persist(); }
     const part = p.partial && p.partial(values, G);
-    feedback('bad', part || wrongLine(S.errors[p.id], S.settings.gentle));
+    $('fb').innerHTML = `<div class="fb bad">${AV.sigma}<span>${esc(part || wrongLine(S.errors[p.id] || 1, S.settings.gentle))}</span></div>`;
+    $('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+}
+
+function confetti() {
+  const colors = ['#ff5fa2', '#ffc93c', '#2ecc9a', '#7d5cf0', '#4fc3f7'];
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's'; c.style.animationDelay = Math.random() * 0.4 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3800);
+  }
+}
+function winScreen(p, first) {
+  sfx('win'); confetti();
+  const n = starsFor(p.id) || 1, w = $('win'); w.hidden = false;
+  w.innerHTML = `<div class="winbox"><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>
+    ${first && p.reward ? `<div class="reward">Nouvel outil : ${TOOLS[p.reward].icon} ${TOOLS[p.reward].name}</div>` : ''}
+    <button class="bigbtn" id="wgo">Continuer</button></div>`;
+  [...w.querySelectorAll('.bigstars span')].forEach((s, i) => { if (i < n) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 350 + i * 280); });
+  if (first && p.reward) setTimeout(() => sfx('tool'), 1300);
+  $('wgo').onclick = async () => {
+    w.hidden = true;
+    if (first && p.success) await say(p.success, sceneSVG(p.scene, p.obj));
+    renderMap();
+  };
 }
 
 // ---------- Carnet, bibliothèque, calculatrice, menu ----------
+function openModal(html, onClose) { $('mcontent').innerHTML = html; $('modal').hidden = false; $('mclose').onclick = () => closeModal(onClose); }
+function closeModal(cb) { $('modal').hidden = true; $('mcontent').innerHTML = ''; if (cb) cb(); }
+function ask(msg, yes = 'Oui') {
+  return new Promise((res) => {
+    openModal(`<h2>Confirmation</h2><p>${esc(msg)}</p><div class="actions"><button class="btn warn" id="qy">${yes}</button><button class="btn alt" id="qn">Annuler</button></div>`, () => res(false));
+    $('qy').onclick = () => { closeModal(); res(true); }; $('qn').onclick = () => { closeModal(); res(false); };
+  });
+}
 function openCarnet() {
   const entries = Object.values(S.carnet || {});
   openModal(`<h2>📓 Carnet</h2><div class="list">${entries.length ? entries.map((e) => `<div class="item">${esc(e)}</div>`).join('') : '<div class="item">Rien pour l\'instant. Les résultats importants s\'inscriront ici.</div>'}</div>
-    <h3>Bloc-notes</h3>${S.tools.includes('crayon') ? `<textarea class="notes" id="notes" placeholder="Vos calculs, vos idées…">${esc(S.notes || '')}</textarea>` : '<p>Il vous faut un crayon.</p>'}`, () => {});
+    <h3>Bloc-notes</h3>${S.tools.includes('crayon') ? `<textarea class="notes" id="notes" placeholder="Vos calculs, vos idées…">${esc(S.notes || '')}</textarea>` : '<p>Il vous faut un crayon.</p>'}`);
   const n = $('notes'); if (n) n.oninput = () => { S.notes = n.value; persist(); };
 }
-function unlockedNotions() {
-  const set = new Set(); for (const p of L.puzzles) { set.add(p.notion); if (!S.solved[p.id]) break; } return set;
-}
+function unlockedNotions() { const set = new Set(); for (const p of L.puzzles) { set.add(p.notion); if (!S.solved[p.id]) break; } return set; }
 function openLibrary() {
   const un = unlockedNotions();
-  openModal(`<h2>📚 Bibliothèque</h2><p>Une fiche s'ajoute à chaque nouvelle notion rencontrée.</p><div class="list">${Object.entries(LIBRARY).map(([k, f]) => un.has(k) ? `<button class="item link" data-k="${k}">📄 ${esc(f.title)}</button>` : `<div class="item locked">🔒 Fiche pas encore trouvée</div>`).join('')}</div>`);
+  openModal(`<h2>📚 Bibliothèque</h2><p>Une fiche s'ajoute à chaque nouvelle notion rencontrée.</p><div class="list">${Object.entries(LIBRARY).map(([k, f]) => un.has(k) ? `<button class="item link" data-k="${k}">📄 ${esc(f.title)}</button>` : '<div class="item locked">🔒 Fiche pas encore trouvée</div>').join('')}</div>`);
   document.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => openFiche(b.dataset.k, openLibrary)));
 }
 function openFiche(k, back) {
   const f = LIBRARY[k]; if (!f) return;
-  openModal(`<h2>${esc(f.title)}</h2><div class="fiche">${math(f.body)}</div><div class="actions" style="margin-top:12px"><button class="btn alt" id="fb2">← Retour</button></div>`);
-  $('fb2').onclick = () => back();
+  openModal(`<h2>${esc(f.title)}</h2><div class="fiche">${math(f.body)}</div>${back ? '<div class="actions"><button class="btn alt" id="fb2">← Retour</button></div>' : ''}`);
+  if (back) $('fb2').onclick = () => back();
 }
 function openCalc() {
   if (!S.tools.includes('sigma')) return;
   const keys = ['7', '8', '9', '÷', '(', '4', '5', '6', '×', ')', '1', '2', '3', '−', '^', '0', ',', 'π', '+', '√(', 'ln(', 'exp(', 'sin(', 'cos(', 'tan(', 'ans', 'e', 'C', '⌫', '='];
   openModal(`<h2>🧮 SIGMA</h2><div class="calc"><div class="screen"><div class="hist" id="ch"></div><div id="cr">0</div></div>
     <input id="ci" autocomplete="off" placeholder="ex. ln(26/21)/10"><div class="keys">${keys.map((k) => `<button data-k="${k}" class="${k === '=' ? 'eq' : ''}">${k}</button>`).join('')}</div>
-    <div class="actions" style="margin-top:8px"><button class="btn alt" id="cdeg">Angles : ${S.deg === false ? 'radians' : 'degrés'}</button></div></div>`);
+    <div class="actions"><button class="btn alt" id="cdeg">Angles : ${S.deg === false ? 'radians' : 'degrés'}</button></div></div>`);
   const inp = $('ci'), res = $('cr'), hist = $('ch'); let ans = S.ans || 0;
   const run = () => { try { const v = evaluate(inp.value, { deg: S.deg !== false, ans }); ans = v; S.ans = v; res.textContent = fmt(v, 8); hist.insertAdjacentHTML('beforeend', `<div>${esc(inp.value)} = ${fmt(v, 8)}</div>`); hist.scrollTop = 1e6; inp.value = ''; } catch (e) { res.textContent = e.message; } };
   inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
   document.querySelectorAll('.calc [data-k]').forEach((b) => (b.onclick = () => {
-    const k = b.dataset.k;
+    sfx('key'); const k = b.dataset.k;
     if (k === '=') return run(); if (k === 'C') { inp.value = ''; return; } if (k === '⌫') { inp.value = inp.value.slice(0, -1); return; }
     inp.value += k;
   }));
@@ -211,18 +252,20 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 function openMenu() {
   const done = S.completed.includes(1);
   openModal(`<h2>☰ Menu</h2><div class="list">
-    <div class="item"><b>${esc(S.name)}</b> · n° ${esc(S.id)}<br>Énigmes résolues : ${Object.keys(S.solved).length} · Indices : ${Object.values(S.hints).reduce((a, b) => a + b, 0)}</div>
+    <div class="item"><b>${esc(S.name)}</b> · n° ${esc(S.id)}<br>Énigmes résolues : ${Object.keys(S.solved).length} · Étoiles : ${totalStars()}</div>
     ${done ? '<button class="item link" id="mCert">🏅 Mon certificat</button>' : ''}
     <button class="item link" id="mCode">💾 Code de sauvegarde (changer d'appareil)</button>
     ${installEvt ? '<button class="item link" id="mInst">📲 Installer l\'application</button>' : ''}
+    <button class="item link" id="mSnd">${S.settings.sound === false ? '🔈 Activer les sons' : '🔇 Couper les sons'}</button>
     <button class="item link" id="mGentle">${S.settings.gentle ? '😏 Rendre son mordant à SIGMA' : '🙂 SIGMA adouci'}</button>
     <button class="item link" id="mHelp">❓ Comment jouer</button>
     <button class="item link" id="mReset">🗑 Recommencer à zéro</button></div>`);
   if (done) $('mCert').onclick = openCert;
-  $('mCode').onclick = () => { const c = Store.exportCode(S); openModal(`<h2>💾 Code de sauvegarde</h2><p>Copiez ce code et gardez-le (mail, notes…). Sur un autre appareil : écran d'accueil → « Restaurer avec un code ».</p><div class="codebox" id="cb">${c}</div><div class="actions" style="margin-top:10px"><button class="btn go" id="cc">Copier</button></div>`); $('cc').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Copié !'); } catch { toast('Sélectionnez le code et copiez-le.'); } }; };
+  $('mCode').onclick = () => { const c = Store.exportCode(S); openModal(`<h2>💾 Code de sauvegarde</h2><p>Copiez ce code et gardez-le. Sur un autre appareil : écran d'accueil → « Restaurer avec un code ».</p><div class="codebox">${c}</div><div class="actions"><button class="btn" id="cc">Copier</button></div>`); $('cc').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Copié !'); } catch { toast('Sélectionnez le code et copiez-le.'); } }; };
   if (installEvt) $('mInst').onclick = async () => { installEvt.prompt(); installEvt = null; closeModal(); };
+  $('mSnd').onclick = () => { S.settings.sound = S.settings.sound === false; setSound(S.settings.sound); persist(); openMenu(); };
   $('mGentle').onclick = () => { S.settings.gentle = !S.settings.gentle; persist(); toast(S.settings.gentle ? 'SIGMA sera plus douce.' : 'SIGMA retrouve son mordant.'); openMenu(); };
-  $('mHelp').onclick = () => openModal(`<h2>❓ Comment jouer</h2><div class="fiche"><p>Touchez les objets du décor pour les examiner. Glissez pour regarder autour de vous. Le losange jaune indique l'objectif.</p><p>Chaque énigme se résout par le calcul : prévoyez papier, crayon et calculatrice (ou SIGMA, dans le jeu). Vos données sont personnelles : celles de vos voisins sont différentes.</p><p>Bloqué ? Les indices (3 par énigme) puis la bibliothèque. La progression est sauvegardée automatiquement.</p></div>`);
+  $('mHelp').onclick = () => openModal('<h2>❓ Comment jouer</h2><div class="fiche"><p>Avancez sur la carte case par case. Chaque case est une énigme qui se résout par le calcul : prévoyez papier, crayon et calculatrice (ou SIGMA, dans le jeu).</p><p>⭐⭐⭐ si vous réussissez sans indice et avec au plus une erreur. Vos données sont personnelles : celles de vos voisins sont différentes.</p><p>Bloqué ? Les indices (3 par énigme), puis la bibliothèque. La progression est sauvegardée automatiquement.</p></div>');
   $('mReset').onclick = async () => { if (await ask('Effacer toute la progression sur cet appareil ?', 'Effacer')) { Store.wipe(); location.reload(); } };
 }
 function certCode(level) {
@@ -232,33 +275,31 @@ function certCode(level) {
 function openCert() {
   const { hints, code } = certCode(1);
   openModal(`<div class="cert"><div style="font-size:13px;letter-spacing:.2em">CERTIFICAT</div><h3>Sauvez Dr B. !</h3><p>Ce certificat atteste que</p><div class="who">${esc(S.name)}</div><div>n° étudiant ${esc(S.id)}</div>
-    <p>a terminé le <b>Niveau 1 — ${esc(L.title)}</b><br>avec ${hints} indice${hints > 1 ? 's' : ''}.</p><div class="code">${code}</div><p style="font-size:12px">Code de vérification · à présenter à Dr B.</p></div>
-    <div class="actions" style="margin-top:12px"><button class="btn go" id="cpr">🖨 Imprimer / PDF</button></div><p style="font-size:12px;opacity:.7">Astuce : une capture d'écran suffit aussi.</p>`);
-  $('cpr').onclick = () => { try { window.print(); } catch { toast('Impression indisponible ici : faites une capture d\'écran.'); } };
+    <p>a terminé le <b>Monde 1 — ${esc(L.title)}</b><br>avec ${hints} indice${hints > 1 ? 's' : ''} et ${totalStars()} étoiles.</p><div class="code">${code}</div><p style="font-size:12px">Code de vérification · à présenter à Dr B.</p></div>
+    <div class="actions"><button class="btn" id="cpr">🖨 Imprimer / PDF</button></div><p style="font-size:12px;opacity:.7">Une capture d'écran suffit aussi.</p>`);
+  $('cpr').onclick = () => { try { window.print(); } catch { toast('Impression indisponible : faites une capture d\'écran.'); } };
 }
 async function finishLevel() {
-  busy = true; world.focus('ecran');
-  await say(L.outro); busy = false;
-  if (!S.completed.includes(1)) { S.completed.push(1); persist(); }
-  openCert(); refresh();
+  await say(L.outro, sceneSVG('couloir', 'ecran'));
+  if (!S.completed.includes(1)) { S.completed.push(1); persist(); confetti(); sfx('win'); }
+  renderMap(false); openCert();
 }
 
 // ---------- Démarrage ----------
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-
 function startScreen() {
-  $('logo').innerHTML = AV.sigma;
+  $('start').hidden = false; $('logo').innerHTML = AV.sigma;
   const save = Store.load(); const body = $('startbody');
-  const iosWarn = isIOS && !standalone ? `<div class="warnbox">📱 <b>Sur iPhone</b> : installez d'abord le jeu (bouton Partager ⎋ puis « Sur l'écran d'accueil ») et jouez depuis l'icône. Safari et l'application ne partagent pas la sauvegarde.</div>` : '';
+  const iosWarn = isIOS && !standalone ? '<div class="warnbox">📱 <b>Sur iPhone</b> : installez d\'abord le jeu (Partager ⎋ puis « Sur l\'écran d\'accueil ») et jouez depuis l\'icône. Safari et l\'application ne partagent pas la sauvegarde.</div>' : '';
   if (save) {
-    body.innerHTML = `<div class="menu">${iosWarn}<button class="btn go" id="sCont">Continuer — ${esc(save.name)}</button><button class="btn alt" id="sNew">Nouvelle partie</button><button class="btn alt" id="sRest">Restaurer avec un code</button></div>`;
+    body.innerHTML = `<div class="menu">${iosWarn}<button class="bigbtn" id="sCont">Jouer — ${esc(save.name)}</button><button class="bigbtn ghost" id="sNew">Nouvelle partie</button><button class="bigbtn ghost" id="sRest">Restaurer avec un code</button></div>`;
     $('sCont').onclick = () => launch(save);
     $('sNew').onclick = async () => { if (await ask('Une partie existe déjà sur cet appareil. L\'effacer pour recommencer ?', 'Effacer')) { Store.wipe(); startScreen(); } };
   } else {
     body.innerHTML = `<form id="sf">${iosWarn}<label>Prénom et nom<input name="name" required autocomplete="name" maxlength="60"></label>
       <label>Numéro étudiant<input name="id" required inputmode="numeric" autocomplete="off" maxlength="20"></label>
-      <div class="err" id="serr"></div><button class="btn go">Commencer</button><button type="button" class="btn alt" id="sRest">Restaurer avec un code</button>
+      <div class="err" id="serr"></div><button class="bigbtn">C'est parti !</button><button type="button" class="bigbtn ghost" id="sRest">Restaurer avec un code</button>
       <p class="small">Votre numéro sert à générer vos données personnelles et votre certificat. Rien n'est envoyé : tout reste sur cet appareil.</p></form>`;
     $('sf').onsubmit = (e) => {
       e.preventDefault(); const f = new FormData(e.target); const name = String(f.get('name')).trim(), id = normId(f.get('id'));
@@ -268,32 +309,28 @@ function startScreen() {
     };
   }
   $('sRest').onclick = () => {
-    body.innerHTML = `<div class="menu"><label>Code de sauvegarde<textarea id="rc" class="notes" style="min-height:90px"></textarea></label><div class="err" id="rerr"></div><button class="btn go" id="rgo">Restaurer</button><button class="btn alt" id="rback">Retour</button></div>`;
+    body.innerHTML = '<div class="menu"><label>Code de sauvegarde<textarea id="rc" rows="4"></textarea></label><div class="err" id="rerr"></div><button class="bigbtn" id="rgo">Restaurer</button><button class="bigbtn ghost" id="rback">Retour</button></div>';
     $('rback').onclick = startScreen;
     $('rgo').onclick = () => { try { const s = Store.importCode($('rc').value); Store.save(s); launch(s); } catch (e) { $('rerr').textContent = e.message; } };
   };
 }
-
 async function launch(state) {
-  S = state; L = LEVELS[S.level] || level1; G = L.gen(S.id);
-  $('start').hidden = true; $('hud').hidden = false;
-  $('lvlnum').textContent = `Niveau ${L.n}`; $('lvltitle').textContent = L.title;
-  if (!world) world = new World($('world'), onPick);
-  world.load(S.scene && S.solved['1.8'] ? S.scene : 'salle');
-  refresh();
-  if (!S.seen.intro1) { busy = true; await say(L.intro); busy = false; S.seen.intro1 = true; persist(); refresh(); }
+  S = state; L = LEVELS[S.level] || level1; G = L.gen(S.id); setSound(S.settings.sound !== false);
+  $('start').hidden = true;
+  if (!S.seen.intro1) {
+    const art = sceneSVG('salle', 'tablette');
+    await say([...L.intro.filter(([w]) => w !== 'goal'), ...L.pickups.crayon.lines.filter(([w]) => w !== 'goal')], art); giveTool('crayon'); sfx('tool');
+    await say(L.pickups.sigma.lines.filter(([w]) => w !== 'goal'), art); giveTool('sigma'); sfx('tool');
+    S.seen.intro1 = true; persist();
+  }
+  renderMap();
 }
-
-$('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('bCalc').onclick = openCalc;
-$('bNav').onclick = () => goScene(world.curName === 'salle' ? 'couloir' : 'salle');
-setInterval(() => { const now = performance.now(); if (S && !document.hidden) { S.playMs = (S.playMs || 0) + (now - lastTick); } lastTick = now; }, 15000);
-document.addEventListener('visibilitychange', () => { lastTick = performance.now(); persist(); });
-
-if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) {
+$('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && !$('map').hidden) renderMap(false); }, 200); });
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
   const hadCtrl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) toast('Nouvelle version du jeu disponible : fermez et rouvrez l\'application.', 6000); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) toast('Nouvelle version du jeu : fermez et rouvrez l\'application.', 6000); });
 }
 startScreen();
-// Accès pour les tests automatiques
-window.__sdb = { get S() { return S; }, get G() { return G; }, onPick, openPuzzle: (id) => openPuzzle(L.puzzles.find((p) => p.id === id)) };
+window.__sdb = { get S() { return S; }, get G() { return G; }, onNode };
