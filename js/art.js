@@ -100,3 +100,49 @@ export const WORLDS = [
   { n: 5, name: 'La tour en spirale', c1: '#9ccbff', c2: '#5fa3f0', deco: '🗼' },
   { n: 6, name: 'Le cœur de l\'Approximateur', c1: '#ff9c9c', c2: '#e85d75', deco: '💾' },
 ];
+
+// ---------- Cinématique d'introduction (plans animés) ----------
+const wrap = (inner, bg = BG.salle) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" class="scene">${defs}${bg}${inner}</svg>`;
+const desk = `<g filter="url(#sh)"><rect x="-10" y="186" width="420" height="80" fill="url(#gWood)"/></g>`;
+function sigmaBig(mood) {
+  const eyes = mood === 'scared'
+    ? `<circle cx="180" cy="104" r="15" fill="#fff"/><circle cx="220" cy="104" r="15" fill="#fff"/><circle cx="182" cy="106" r="4" fill="#0e2238"/><circle cx="218" cy="106" r="4" fill="#0e2238"/>
+       <ellipse cx="200" cy="130" rx="7" ry="9" fill="#7cf7ff"/>
+       <path d="M146 80 q-6 12 0 16 q6 -4 0 -16z" fill="#7fd3ff"><animate attributeName="opacity" values="1;0.3;1" dur="0.8s" repeatCount="indefinite"/></path>
+       <path d="M254 74 q-6 12 0 16 q6 -4 0 -16z" fill="#7fd3ff"><animate attributeName="opacity" values="0.3;1;0.3" dur="0.8s" repeatCount="indefinite"/></path>`
+    : mood === 'serious'
+      ? `<circle cx="182" cy="106" r="8" fill="#7cf7ff"/><circle cx="218" cy="106" r="8" fill="#7cf7ff"/><path d="M168 90 l24 8" stroke="#7cf7ff" stroke-width="4" stroke-linecap="round"/><path d="M232 90 l-24 8" stroke="#7cf7ff" stroke-width="4" stroke-linecap="round"/><line x1="188" y1="130" x2="212" y2="130" stroke="#7cf7ff" stroke-width="4" stroke-linecap="round"/>`
+      : `<g><circle cx="182" cy="106" r="9" fill="#7cf7ff"/><circle cx="218" cy="106" r="9" fill="#7cf7ff"/><animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1" keyTimes="0;0.85;0.9;1" dur="2.4s" repeatCount="indefinite" additive="sum"/></g><path d="M188 126 q12 8 24 -2" stroke="#7cf7ff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const shake = mood === 'scared' ? '<animateTransform attributeName="transform" type="translate" values="0 0;-3 0;3 0;-2 0;0 0" dur="0.25s" repeatCount="indefinite"/>' : '';
+  return `<g filter="url(#sh)">${shake}<rect x="140" y="64" width="120" height="160" rx="18" fill="#2b3a4a"/><rect x="152" y="76" width="96" height="70" rx="10" fill="#0e2238"/>${eyes}
+    ${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${154 + c * 24}" y="${158 + r * 20}" width="18" height="14" rx="4" fill="${c === 3 ? '#ffd166' : '#5c7186'}"/>`).join('')).join('')}</g>`;
+}
+export const CINE = {
+  clock: wrap(`<g filter="url(#sh)"><circle cx="200" cy="120" r="92" fill="#fff" stroke="#263238" stroke-width="10"/></g>
+    ${Array.from({ length: 12 }, (_, k) => `<text x="${200 + 70 * Math.sin((k + 1) * Math.PI / 6)}" y="${126 - 70 * Math.cos((k + 1) * Math.PI / 6)}" text-anchor="middle" font-size="16" font-weight="800" fill="#263238">${k + 1}</text>`).join('')}
+    <line x1="200" y1="120" x2="${200 + 45 * Math.sin((8 + 3 / 60) * Math.PI / 6)}" y2="${120 - 45 * Math.cos((8 + 3 / 60) * Math.PI / 6)}" stroke="#263238" stroke-width="8" stroke-linecap="round"/>
+    <line x1="200" y1="120" x2="${200 + 68 * Math.sin(3 * Math.PI / 30)}" y2="${120 - 68 * Math.cos(3 * Math.PI / 30)}" stroke="#263238" stroke-width="5" stroke-linecap="round"/>
+    <line x1="200" y1="130" x2="200" y2="44" stroke="#e63946" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 200 120" to="360 200 120" dur="60s" repeatCount="indefinite"/></line><circle cx="200" cy="120" r="7" fill="#e63946"/>
+    <rect x="160" y="150" width="80" height="26" rx="6" fill="#263238"/><text x="200" y="169" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#ffd166">8:03</text>`),
+  sigmaWake: wrap(desk + sigmaBig('wake')),
+  coffee: wrap(`${desk}<g filter="url(#sh)"><path d="M150 110 h100 v70 a30 30 0 0 1 -30 30 h-40 a30 30 0 0 1 -30 -30z" fill="#fff"/><path d="M250 125 a24 24 0 0 1 0 48" stroke="#fff" stroke-width="12" fill="none"/></g>
+    <ellipse cx="200" cy="112" rx="48" ry="9" fill="#5a3418"/><rect x="170" y="140" width="60" height="24" rx="5" fill="#ff5fa2"/><text x="200" y="157" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">π ≠ 3</text>
+    ${[175, 200, 225].map((x, i) => `<path d="M${x} 100 q-10 -15 0 -30 q10 -15 0 -30" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"><animate attributeName="opacity" values="0;.85;0" dur="2s" begin="${i * 0.5}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 10;0 -12" dur="2s" begin="${i * 0.5}s" repeatCount="indefinite"/></path>`).join('')}`),
+  tablet: wrap(`${desk}<g filter="url(#sh)" transform="rotate(-4 200 150)"><rect x="100" y="80" width="200" height="130" rx="14" fill="#1b1f27"/><rect x="112" y="92" width="176" height="106" rx="7" fill="#7cf7ff"><animate attributeName="fill" values="#7cf7ff;#c9fbff;#7cf7ff" dur="1.2s" repeatCount="indefinite"/></rect>
+    <text x="200" y="140" text-anchor="middle" font-size="16" font-weight="800" fill="#0f2b46">1 NOUVEAU</text><text x="200" y="162" text-anchor="middle" font-size="16" font-weight="800" fill="#0f2b46">MESSAGE</text></g>`),
+  keys: wrap(`${desk}<g filter="url(#sh)" transform="rotate(-12 200 170)"><circle cx="160" cy="150" r="22" fill="none" stroke="#c9c9c9" stroke-width="6"/>
+    <rect x="170" y="150" width="90" height="46" rx="20" fill="#1d1d1f"/><circle cx="198" cy="173" r="6" fill="#444"/><circle cx="222" cy="173" r="6" fill="#444"/><circle cx="246" cy="173" r="5" fill="#e63946"/>
+    <path d="M128 168 h-40 l-6 6 l6 6 h10 v-6 h6 v6 h8 v-6 h16z" fill="#d4d4d4"/><path d="M150 128 v-44 l6 -6 l6 6 v8 h-6 v6 h6 v8 h-6 v22z" fill="#e0c060"/></g>
+`),
+  sigmaScared: wrap(desk + sigmaBig('scared')),
+  approx: `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" class="scene evil"><rect width="400" height="260" fill="#120000"/>
+    ${Array.from({ length: 26 }, (_, k) => `<rect x="0" y="${k * 10}" width="400" height="2" fill="#ff1a1a" opacity=".08"/>`).join('')}
+    <g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;-6 0;5 0;0 0;0 0" keyTimes="0;.7;.74;.78;.82;1" dur="1.6s" repeatCount="indefinite"/>
+    <rect x="110" y="34" width="180" height="150" rx="16" fill="#2a0000" stroke="#ff2d2d" stroke-width="4"/>
+    <text x="200" y="104" text-anchor="middle" font-family="monospace" font-size="42" font-weight="700" fill="#ff3b3b">π=3</text>
+    <rect x="148" y="124" width="104" height="18" fill="#ff3b3b"/><rect x="164" y="124" width="12" height="18" fill="#2a0000"/><rect x="190" y="124" width="12" height="18" fill="#2a0000"/><rect x="216" y="124" width="12" height="18" fill="#2a0000"/>
+    <circle cx="160" cy="62" r="8" fill="#ff3b3b"><animate attributeName="r" values="8;3;8" dur="1s" repeatCount="indefinite"/></circle><circle cx="240" cy="62" r="8" fill="#ff3b3b"><animate attributeName="r" values="8;3;8" dur="1s" repeatCount="indefinite"/></circle></g>
+    <text x="200" y="222" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#ff6b6b" letter-spacing="3">L'APPROXIMATEUR</text>
+    <rect width="400" height="260" fill="#ff0000" opacity="0"><animate attributeName="opacity" values="0;0;.25;0;0" keyTimes="0;.7;.75;.8;1" dur="1.6s" repeatCount="indefinite"/></rect></svg>`,
+  sigmaSerious: wrap(desk + sigmaBig('serious')),
+};

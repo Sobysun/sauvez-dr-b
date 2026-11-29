@@ -9,7 +9,7 @@ import { evaluate } from './engine/calc.js';
 import { fmt } from './engine/num.js';
 import { keypad } from './engine/keypad.js';
 import { sfx, setSound } from './engine/sound.js';
-import { sceneSVG, WORLDS } from './art.js';
+import { sceneSVG, WORLDS, CINE } from './art.js';
 import { measureWidget, liarsWidget, pipesWidget } from './puzzles/widgets.js';
 
 const LEVELS = { 1: level1 };
@@ -54,6 +54,34 @@ function say(lines, bgArt) {
     };
     box.onclick = next;
     $('dskip').onclick = (e) => { e.stopPropagation(); list.length = 0; next(); };
+    next();
+  });
+}
+
+// ---------- Cinématique ----------
+function cinematic(shots) {
+  return new Promise((resolve) => {
+    const ov = document.createElement('div'); ov.className = 'cine';
+    ov.innerHTML = '<div class="cart"></div><div class="cbub"><div class="cav"></div><div class="cbody"><div class="cname"></div><div class="ctext"></div><div class="dnext">Toucher pour continuer ▸</div></div></div><button class="dskip">Passer ⏭</button>';
+    document.body.appendChild(ov);
+    let i = -1, timer = null, typing = null;
+    const end = () => { clearTimeout(timer); clearInterval(typing); ov.remove(); resolve(); };
+    const next = () => {
+      clearTimeout(timer); clearInterval(typing);
+      i++; if (i >= shots.length) return end();
+      const sh = shots[i];
+      ov.classList.toggle('evil', !!sh.evil);
+      const art = ov.querySelector('.cart'); art.innerHTML = CINE[sh.art] || ''; art.style.animation = 'none'; void art.offsetWidth; art.style.animation = '';
+      ov.querySelector('.cav').innerHTML = AV[sh.who] || AV.narr; ov.querySelector('.cname').textContent = NAMES[sh.who] ?? '';
+      const tx = ov.querySelector('.ctext'); const html = rich(sh.text);
+      if (sh.sfx) sfx(sh.sfx); else sfx('tap');
+      if (sh.evil) { // effet machine à écrire
+        const plain = sh.text; let n = 0; tx.innerHTML = '';
+        typing = setInterval(() => { n += 2; tx.innerHTML = rich(plain.slice(0, n)).replace(/\*\*/g, ''); if (n % 6 === 0) sfx('type'); if (n >= plain.length) { clearInterval(typing); tx.innerHTML = html; } }, 28);
+      } else tx.innerHTML = html;
+      if (sh.auto) timer = setTimeout(next, sh.auto);
+    };
+    ov.onclick = (e) => { if (e.target.classList.contains('dskip')) return end(); next(); };
     next();
   });
 }
@@ -339,7 +367,7 @@ async function launch(state) {
   S = state; L = LEVELS[S.level] || level1; G = L.gen(S.id); setSound(S.settings.sound !== false);
   $('start').hidden = true;
   if (!S.seen.intro1) {
-    await say(L.introShort, sceneSVG('salle', 'tablette'));
+    await cinematic(L.introCine);
     giveTool('crayon'); giveTool('sigma'); sfx('tool');
     S.seen.intro1 = true; persist();
   }

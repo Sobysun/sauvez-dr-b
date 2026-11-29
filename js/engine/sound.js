@@ -18,6 +18,9 @@ export function sfx(name) {
     case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.25, 'triangle', 0.14)); break;
     case 'star': tone(1175, 0, 0.18, 'sine', 0.12); tone(1568, 0.06, 0.2, 'sine', 0.08); break;
     case 'tool': [784, 988, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.12)); break;
+    case 'evil': [110, 104, 98].forEach((f, i) => tone(f, i * 0.22, 0.4, 'sawtooth', 0.12)); tone(55, 0, 1.0, 'square', 0.06); break;
+    case 'scared': [880, 660, 990, 620].forEach((f, i) => tone(f, i * 0.08, 0.1, 'square', 0.06)); break;
+    case 'type': tone(1400 + Math.random() * 300, 0, 0.02, 'square', 0.02); break;
     case 'open': tone(392, 0, 0.12, 'triangle', 0.1); tone(587, 0.08, 0.16, 'triangle', 0.1); break;
   }
 }

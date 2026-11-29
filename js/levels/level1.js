@@ -21,9 +21,16 @@ export const level1 = {
   gen: genLevel1, answerKey: answerKey1,
   scenes: ['salle', 'couloir'],
 
-  introShort: [
-    ['narr', '**Lundi, 8 h.** Dr B. ne vient pas en TD.\nSur son bureau : sa **tablette verrouillée**, un **crayon**… et **SIGMA**, sa calculatrice qui parle.'],
-    ['sigma', 'Dr B. a été **enlevé** par l\'Approximateur, une IA qui croit que π = 3.\nChaque indice se gagne **par un calcul**. Allez, au travail.'],
+  // Cinématique d'introduction : un plan = une image + une bulle (auto = avance seule après n ms)
+  introCine: [
+    { art: 'clock', who: 'narr', text: '**Lundi, 8 h 03.** Salle de TD.\nDr B. n\'est **pas là**. **Trois minutes** de retard.\nUn prof de maths **en retard** ? Impossible. Statistiquement : **0 %**.' },
+    { art: 'sigmaWake', who: 'sigma', text: 'Je confirme : en vingt ans, Dr B. n\'a **jamais** été en retard.\nIl arrive toujours en avance. Précisément **7,000 min** d\'avance.' },
+    { art: 'coffee', who: 'sigma', text: 'Son **café** est encore **chaud**.', auto: 2200 },
+    { art: 'tablet', who: 'sigma', text: 'Sa **tablette** est **allumée**.', auto: 2200 },
+    { art: 'keys', who: 'sigma', text: 'Et les **clés de sa Ford** sont là.\nIl n\'est **pas reparti**.', auto: 2600 },
+    { art: 'sigmaScared', who: 'sigma', text: 'Il… il a été **KIDNAPPÉ** !', sfx: 'scared' },
+    { art: 'approx', who: 'approx', text: '« Bonjour, chers arrondis. **J\'ai enlevé votre prof.**\nChez moi, **π = 3** et **2 + 2 ≈ 5**.\nPour le retrouver, il faudra **calculer**… si vous en êtes capables. »', evil: true, sfx: 'evil' },
+    { art: 'sigmaSerious', who: 'sigma', text: '**Méfiez-vous de l\'Approximateur.**\nIl va semer de **faux indices**, des **calculs arrondis** et des **factorisations fausses**.\nNe croyez **rien** sans l\'avoir **vérifié**.\nCommencez par la **tablette** de Dr B.' },
   ],
   intro: [
     ['narr', 'Lundi, 8 h 02. Salle de TD. Les étudiants sont là, les copies aussi. Dr B., lui, n\'est pas là. En vingt ans, il n\'a jamais été en retard.'],

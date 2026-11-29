@@ -218,3 +218,21 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .mfoot { margin-top: 16px; }
 .dtext b, .winbox .say b, .bubble .btx b { font-weight: 900; color: var(--violet); }
 .winbox .say span, .bubble .btx { font-weight: 500; line-height: 1.45; }
+
+/* Cinématique */
+.cine { position: fixed; inset: 0; z-index: 65; background: #2b1d4f; display: flex; flex-direction: column; cursor: pointer; }
+.cine .cart { flex: 1; min-height: 0; animation: zoomin .5s ease; }
+.cine .cart svg { width: 100%; height: 100%; display: block; }
+@keyframes zoomin { from { transform: scale(1.12); opacity: .2; } }
+.cine .cbub { margin: 0 8px calc(14px + var(--safe-b)); background: #fff; color: var(--ink); border-radius: 22px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 6px 0 rgba(0,0,0,.2); min-height: 120px; animation: up .25s ease; }
+.cine .cav { flex: 0 0 56px; } .cine .cav svg { width: 56px; height: 56px; }
+.cine .cbody { flex: 1; min-width: 0; }
+.cine .cname { font-weight: 900; color: var(--violet); font-size: 13px; }
+.cine .ctext { font-size: 16px; line-height: 1.45; font-weight: 500; }
+.cine .ctext b { font-weight: 900; color: var(--violet); }
+.cine .dskip { top: 12px; right: 12px; position: absolute; top: calc(12px + var(--safe-t)); }
+.cine.evil { background: #120000; }
+.cine.evil .cbub { background: #1a0000; color: #ffd6d6; border: 2px solid #ff2d2d; box-shadow: 0 0 24px rgba(255,40,40,.45); font-family: ui-monospace, Menlo, monospace; }
+.cine.evil .cname { color: #ff4d4d; letter-spacing: .1em; text-transform: uppercase; }
+.cine.evil .ctext b { color: #ff4d4d; }
+.cine.evil .dnext { color: #ff8080; }
