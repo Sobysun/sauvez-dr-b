@@ -1,0 +1,31 @@
+// Répliques de SIGMA. Règle : on se moque de l'erreur, jamais de la personne.
+const WRONG = [
+  ['Non.', 'Presque. Enfin, non.', 'Intéressant. Faux, mais intéressant.', 'L\'Approximateur aurait répondu pareil. Ce n\'est pas un compliment.'],
+  ['Toujours non. Vous voulez un indice ? Il y a un bouton pour ça.', 'Ce nombre a de l\'ambition. Pas de justesse, mais de l\'ambition.', 'J\'ai vérifié trois fois. Moi, je ne me trompe pas.', 'Audacieux. Faux, mais audacieux.'],
+  ['Bon. On respire, on relit l\'énoncé, et on ouvre la bibliothèque.', 'À ce stade, la fiche de la bibliothèque est votre meilleure amie. Après moi.', 'Dr B. attend. Patiemment. Dans le noir. Mais patiemment.'],
+];
+const WRONG_GENTLE = [
+  ['Pas encore. Vérifiez le calcul.', 'Ce n\'est pas la bonne valeur.', 'Pas tout à fait.'],
+  ['Toujours pas. Un indice peut aider.', 'Reprenez étape par étape.'],
+  ['Prenez le temps de relire la fiche de la bibliothèque.'],
+];
+const RIGHT = ['Correct. Je suis presque fière.', 'Juste. Notez la date, c\'est rare.', 'Exact. Dr B. serait content.', 'Bien. Ne prenez pas la grosse tête.', 'Validé. Pas mal, pour un humain.'];
+const RIGHT_GENTLE = ['Bravo, c\'est juste.', 'Exact !', 'Bien joué.'];
+const LOCKED = ['Chaque chose en son temps. Il y a une énigme en cours.', 'Pas encore. L\'ordre, ça compte aussi en maths.', 'On finit ce qu\'on a commencé, d\'abord.'];
+const MISSING_TOOL = { regle: 'Mesurer à l\'œil ? Très Approximateur. Il vous faut une règle.', rapporteur: 'Un angle, ça se mesure avec un rapporteur. Pas au feeling.', sigma: 'Il vous faut une calculatrice. Moi, par exemple. Encore faut-il me trouver.', crayon: 'Sans crayon ? Courageux.' };
+
+export function wrongLine(nErr, gentle, rnd = Math.random) {
+  const tiers = gentle ? WRONG_GENTLE : WRONG;
+  const t = tiers[Math.min(tiers.length - 1, Math.floor((nErr - 1) / 2))];
+  return t[Math.floor(rnd() * t.length)];
+}
+export function rightLine(gentle, rnd = Math.random) { const t = gentle ? RIGHT_GENTLE : RIGHT; return t[Math.floor(rnd() * t.length)]; }
+export function lockedLine(rnd = Math.random) { return LOCKED[Math.floor(rnd() * LOCKED.length)]; }
+export function missingToolLine(tool) { return MISSING_TOOL[tool] || 'Il vous manque un outil.'; }
+
+export const TOOLS = {
+  crayon: { name: 'Crayon', icon: '✏️', desc: 'Pour annoter. Le bloc-notes est dans le menu Carnet.' },
+  sigma: { name: 'SIGMA', icon: '🧮', desc: 'Calculatrice (module de base) : + − × ÷, ^, √, exp, ln, sin, cos, tan.' },
+  regle: { name: 'Règle', icon: '📏', desc: 'Mesure une longueur sur un plan.' },
+  rapporteur: { name: 'Rapporteur', icon: '📐', desc: 'Mesure un angle sur une figure.' },
+};

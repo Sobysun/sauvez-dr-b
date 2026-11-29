@@ -1,0 +1,215 @@
+// Niveau 1 — Le bureau de Dr B. : textes, énigmes, indices, récompenses.
+import { genLevel1, answerKey1, L1_VERSION } from './level1-gen.js';
+import { fmt, tex, fmtTime, close, parseNum, parseTime } from '../engine/num.js';
+import { ROBOTS, sayText } from '../puzzles/liars.js';
+
+const sgn = (n) => (n < 0 ? `- ${-n}` : `+ ${n}`);
+const pw = (e) => `10^{${e}}`;
+const poly = (a, b, c) => {
+  const A = a === 1 ? '' : a === -1 ? '-' : a;
+  const B = b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}x`;
+  const C = c === 0 ? '' : ` ${sgn(c)}`;
+  return `${A}x^2${B}${C}`;
+};
+const fac = (a, r, s) => `${a === 1 ? '' : a === -1 ? '-' : a}(x ${r > 0 ? '-' : '+'} ${Math.abs(r)})(x ${s > 0 ? '-' : '+'} ${Math.abs(s)})`;
+
+export const level1 = {
+  n: 1, version: L1_VERSION, title: 'Le bureau de Dr B.',
+  gen: genLevel1, answerKey: answerKey1,
+  scenes: ['salle', 'couloir'],
+
+  intro: [
+    ['narr', 'Lundi, 8 h 02. Salle de TD. Les étudiants sont là, les copies aussi. Dr B., lui, n\'est pas là. En vingt ans, il n\'a jamais été en retard.'],
+    ['narr', 'Sur son bureau : un café, une tablette verrouillée, une pile de copies… et quelque chose qui clignote dessous.'],
+    ['goal', 'Fouille le bureau de Dr B. Touche les objets pour les examiner.'],
+  ],
+
+  // Objets à trouver avant la première énigme
+  pickups: {
+    crayon: { scene: 'salle', obj: 'pot', tool: 'crayon', lines: [['narr', 'Un crayon, dans le pot de Dr B. Indispensable : les calculs « de tête » font beaucoup de dégâts.'], ['goal', 'Quelque chose clignote sous la pile de copies…']] },
+    sigma: {
+      scene: 'salle', obj: 'copies', tool: 'sigma', lines: [
+        ['sigma', 'Ah. Des étudiants. Super.'],
+        ['sigma', 'Je suis SIGMA, la calculatrice de Dr B. Il a été enlevé ce matin. Par l\'Approximateur, une IA qui pense que π = 3. Oui, c\'est grave.'],
+        ['sigma', 'Dr B. a caché des indices partout, et chaque indice se mérite par un calcul. Moi, je calcule. Vous, vous réfléchissez. Enfin… on va essayer.'],
+        ['sigma', 'Tout ce que vous trouverez sera noté dans le carnet. Et si vous calez, il y a la bibliothèque. Ce n\'est pas de la triche, c\'est apprendre.'],
+        ['goal', 'Commence par la tablette de Dr B.'],
+      ],
+    },
+  },
+
+  puzzles: [
+    {
+      id: '1.1', scene: 'salle', obj: 'tablette', title: 'La tablette verrouillée', notion: 'puissances',
+      needs: ['sigma'],
+      story: () => 'Un post-it collé sur la tablette, de l\'écriture de Dr B. : « Mon code ? Le résultat en notation scientifique. D\'abord la mantisse, puis l\'exposant. Évidemment. »',
+      statement: (g) => `Écrire $E$ sous la forme $a \\times 10^{n}$ avec $1 \\le a < 10$ :
+        $$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)}) \\times (${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$$`,
+      inputs: [{ key: 'a', label: 'Mantisse a' }, { key: 'n', label: 'Exposant n' }],
+      check: (v, g) => close(parseNum(v.a), g.e1.mant, { abs: 1e-6 }) && parseNum(v.n) === g.e1.exp,
+      partial: (v, g) => close(parseNum(v.a) * 10 ** parseNum(v.n), g.e1.mant * 10 ** g.e1.exp, { rel: 1e-6 }) ? 'La valeur est juste, mais ce n\'est pas la notation scientifique : il faut 1 ≤ a < 10.' : null,
+      hints: [
+        'Notion : les règles de calcul sur les puissances et la notation scientifique (bibliothèque, fiche « Puissances »).',
+        'Séparez les nombres et les puissances de 10. Attention : le carré porte sur tout le contenu de la parenthèse, le 10 compris.',
+        (g) => `Partie numérique : ${g.e1.u} × ${g.e1.v}² ÷ ${g.e1.w}. Exposant : ${g.e1.p} + 2 × (${g.e1.q}) − (${g.e1.r}). Puis remettez la mantisse entre 1 et 10.`,
+      ],
+      success: [['sigma', 'La tablette s\'allume. Un message de Dr B., enregistré à 7 h 01…'], ['drb', '« Si vous lisez ceci, c\'est que l\'Approximateur est passé à l\'action. Il a piraté l\'horloge et le digicode du sous-sol. Les clés sont dans mon tiroir. Et vérifiez vos signes ! »']],
+    },
+    {
+      id: '1.2', scene: 'salle', obj: 'tiroir', title: 'Le tiroir à deux cadrans', notion: 'second-degre',
+      story: () => 'Le tiroir du bureau porte deux cadrans. Une étiquette de l\'Approximateur : « Les cadrans = les racines. J\'ai même factorisé pour vous. De rien. »',
+      statement: (g) => `L'Approximateur a écrit :
+        $$${poly(g.e2.a, g.e2.b, g.e2.c)} = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$$
+        Sa factorisation est-elle juste ? Donner les deux racines du trinôme, de la plus petite à la plus grande.`,
+      inputs: [{ key: 'x1', label: 'Plus petite racine' }, { key: 'x2', label: 'Plus grande racine' }],
+      check: (v, g) => parseNum(v.x1) === g.e2.lo && parseNum(v.x2) === g.e2.hi,
+      partial: (v, g) => (parseNum(v.x1) === g.e2.hi && parseNum(v.x2) === g.e2.lo) ? 'Les bonnes valeurs, dans le mauvais ordre.' : (parseNum(v.x1) === g.e2.wrong[0] && parseNum(v.x2) === -g.e2.wrong[1]) || (parseNum(v.x1) === Math.min(...g.e2.wrong) && parseNum(v.x2) === Math.max(...g.e2.wrong)) ? 'Vous avez cru l\'Approximateur. Redéveloppez sa factorisation.' : null,
+      hints: [
+        'Notion : équation du second degré, discriminant et factorisation (fiche « Second degré »).',
+        'Développez la factorisation proposée et comparez au trinôme : le terme en x ne colle pas. Calculez plutôt Δ = b² − 4ac.',
+        (g) => `Δ = (${g.e2.b})² − 4 × (${g.e2.a}) × (${g.e2.c}) = ${g.e2.b ** 2 - 4 * g.e2.a * g.e2.c}. Puis x = (−b ± √Δ) / (2a).`,
+      ],
+      reward: 'regle',
+      success: [['sigma', 'Le tiroir s\'ouvre. Dedans : une règle graduée et un mot. « Casier de la rangée x, colonne y. Résolvez, vous verrez. — B. »'], ['sigma', 'Une règle. Pour mesurer. Je précise, au cas où.']],
+    },
+    {
+      id: '1.3', scene: 'salle', obj: 'casiers', title: 'Les casiers', notion: 'systemes',
+      story: () => 'Le mot de Dr B., suite : « Mon casier est en rangée x, colonne y. »',
+      statement: (g) => `« ${g.e3.a1} fois la rangée plus ${g.e3.b1} fois la colonne font ${g.e3.c1}. ${g.e3.a2} fois la rangée moins ${g.e3.b2} fois la colonne font ${fmt(g.e3.c2)}. »
+        $$\\begin{cases} ${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1} \\\\ ${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2} \\end{cases}$$`,
+      inputs: [{ key: 'x', label: 'Rangée x' }, { key: 'y', label: 'Colonne y' }],
+      check: (v, g) => parseNum(v.x) === g.e3.x && parseNum(v.y) === g.e3.y,
+      partial: (v, g) => (parseNum(v.x) === g.e3.y && parseNum(v.y) === g.e3.x) ? 'Rangée et colonne inversées. Classique.' : null,
+      hints: [
+        'Notion : systèmes de deux équations à deux inconnues (fiche « Systèmes »).',
+        'Combinaison : multipliez les équations pour que les y disparaissent quand on les additionne.',
+        (g) => `Multipliez la 1re par ${g.e3.b2} et la 2e par ${g.e3.b1}, puis additionnez : ${g.e3.a1 * g.e3.b2 + g.e3.a2 * g.e3.b1}x = ${g.e3.c1 * g.e3.b2 + g.e3.c2 * g.e3.b1}.`,
+      ],
+      success: [['sigma', 'Casier ouvert. Une feuille : « Quatre robots de l\'atelier m\'ont vu partir. Un seul ment : c\'est le complice. — B. »'], ['goal', 'Interroge les quatre robots au fond de la salle.']],
+    },
+    {
+      id: '1.4', scene: 'salle', obj: 'robots', title: 'L\'interrogatoire', notion: 'logique', kind: 'liars',
+      story: () => 'Quatre robots alignés, l\'air (très) innocent. Un seul ment, et c\'est le complice de l\'Approximateur. Les trois autres disent vrai.',
+      statement: (g) => g.e4.stmts.map((s, i) => `<p class="say"><b>${ROBOTS[i]}</b> : « ${sayText(s, i)} »</p>`).join('') + '<p>Touchez le complice.</p>',
+      check: (v, g) => +v.pick === g.e4.liar,
+      hints: [
+        'Supposez qu\'un robot est le menteur, puis vérifiez si les trois autres disent bien vrai.',
+        'Testez les quatre hypothèses une par une. Une seule tient debout.',
+        (g) => `Ce n\'est pas ${ROBOTS[(g.e4.liar + 1) % 4]}, ni ${ROBOTS[(g.e4.liar + 2) % 4]}.`,
+      ],
+      reward: 'rapporteur',
+      success: [['robot', 'Bon, d\'accord. C\'est moi. L\'Approximateur m\'a promis des arrondis à vie. Tenez, son rapporteur, je n\'en veux plus.'], ['robot', 'Il a reprogrammé l\'horloge de la salle. Elle sait à quelle heure il est passé.'], ['goal', 'Examine l\'horloge au-dessus du tableau.']],
+    },
+    {
+      id: '1.5', scene: 'salle', obj: 'horloge', title: 'L\'horloge piratée', notion: 'exp-ln',
+      story: () => 'À l\'instant de l\'enlèvement, l\'Approximateur a lancé un « compteur » sur l\'horloge. Sa valeur décroît selon $f(t) = a + b\\,e^{-kt}$, avec $t$ en minutes depuis l\'enlèvement. L\'écran garde deux relevés.',
+      statement: (g) => `<table class="data"><tr><th>Heure</th><td>7 h 50</td><td>8 h 00</td></tr><tr><th>Valeur affichée</th><td>${fmt(g.e5.f1)}</td><td>${fmt(g.e5.f2)}</td></tr></table>
+        <p>La notice précise : $a = ${g.e5.a}$ (valeur limite). Trouver $k$ (en min⁻¹).</p>`,
+      inputs: [{ key: 'k', label: 'k (min⁻¹)' }],
+      check: (v, g) => close(parseNum(v.k), g.e5.k, { rel: 0.02 }),
+      partial: (v, g) => close(parseNum(v.k), -g.e5.k, { rel: 0.02 }) ? 'Le signe. k est positif ici : la décroissance est déjà dans le « − ».' : null,
+      hints: [
+        'Notion : fonction exponentielle et logarithme (fiche « Exponentielle et ln »).',
+        'Faites le quotient (f₁ − a) / (f₂ − a) : le b disparaît, il reste une exponentielle de k × (durée entre les relevés).',
+        (g) => `(f₁ − a)/(f₂ − a) = e^(10k), donc k = ln(${fmt(g.e5.f1 - g.e5.a)} / ${fmt(g.e5.f2 - g.e5.a)}) / 10.`,
+      ],
+      success: [['sigma', 'k est dans le carnet. Il manque juste… l\'heure. Coïncidence ? Non.']],
+      carnet: (g) => ({ k: `k ≈ ${fmt(g.e5.k, 4)} min⁻¹` }),
+    },
+    {
+      id: '1.6', scene: 'salle', obj: 'horloge', title: 'L\'heure de l\'enlèvement', notion: 'exp-ln',
+      story: () => 'En fouillant les menus de l\'horloge, on trouve la valeur du compteur à son lancement.',
+      statement: (g) => `<p>Au lancement ($t = 0$), le compteur valait $f(0) = ${tex(g.e5.f0)}$. À 8 h 00, il valait $${tex(g.e5.f2)}$. Avec le $k$ trouvé, à quelle heure a eu lieu l'enlèvement ? (format 7 h 25, à 2 minutes près)</p>`,
+      inputs: [{ key: 't', label: 'Heure (ex. 7 h 25)', kind: 'time' }],
+      check: (v, g) => close(parseTime(v.t), g.e6.T, { abs: 2 }),
+      partial: (v, g) => { const p = parseNum(v.t); return close(p, g.e6.t2, { abs: 2 }) ? 'Ça, c\'est la durée écoulée depuis l\'enlèvement. On demande l\'heure.' : null; },
+      hints: [
+        'Notion : résoudre une équation avec une exponentielle en passant au logarithme.',
+        'f(0) = a + b donne b. Ensuite résolvez a + b e^(−kt) = valeur de 8 h 00 : t = ln(b / (f − a)) / k.',
+        (g) => `b = ${fmt(g.e5.f0 - g.e5.a)}. La durée est d\'environ ${Math.round(g.e6.t2 / 5) * 5} minutes… à vous d\'être plus précis, puis de remonter le temps depuis 8 h 00.`,
+      ],
+      success: [['sigma', (g) => `${fmtTime(g.K1)}. Dr B. a été enlevé à ${fmtTime(g.K1)}. Je note : K1 = ${g.K1} minutes après minuit.`], ['sigma', 'Le robot a parlé du sous-sol. Le plan est punaisé au tableau.']],
+      carnet: (g) => ({ K1: `K1 = ${g.K1} (heure de l\'enlèvement, en minutes)` }),
+    },
+    {
+      id: '1.7', scene: 'salle', obj: 'plan', title: 'Le plan du sous-sol', notion: 'produit-scalaire', kind: 'measure',
+      needs: ['regle', 'rapporteur'],
+      story: () => 'Le plan du sous-sol est punaisé au tableau. Le chariot est passé par B, puis vers A ; la sortie de secours est en C. Les cotes ont été effacées, mais l\'échelle est là.',
+      statement: () => '<p>Mesurez $BA$, $BC$ et l\'angle $\\widehat{ABC}$ avec la règle et le rapporteur, puis <b>calculez</b> la distance $AC$ en mètres (à 2 % près).</p>',
+      inputs: [{ key: 'ac', label: 'AC (m)' }],
+      check: (v, g) => close(parseNum(v.ac), g.e7.AC, { rel: 0.02 }),
+      partial: (v, g) => { const x = parseNum(v.ac); return close(x, g.e7.L1 + g.e7.L2, { rel: 0.02 }) ? 'On ne va pas en ligne droite de A à C en passant par B. Et non, on n\'additionne pas des longueurs de côtés.' : close(x, Math.hypot(g.e7.L1, g.e7.L2), { rel: 0.02 }) ? 'Pythagore ? Le triangle n\'est pas rectangle. Regardez l\'angle en B.' : null; },
+      hints: [
+        'Notion : produit scalaire et théorème d\'Al-Kashi (fiche « Produit scalaire »).',
+        'Touchez la règle puis deux points pour mesurer, le rapporteur puis trois points pour l\'angle.',
+        'AC² = BA² + BC² − 2 × BA × BC × cos(B). Calculatrice en degrés !',
+      ],
+      success: [['sigma', (g) => `${fmt(g.K2, 2)} m. Joli. K2 = AC, dans le carnet.`], ['sigma', 'La porte du fond mène au sous-sol. Évidemment, elle a un digicode.']],
+      carnet: (g) => ({ K2: `K2 = AC ≈ ${fmt(g.K2, 3)} m` }),
+    },
+    {
+      id: '1.8', scene: 'salle', obj: 'porte', title: 'Le digicode', notion: 'logique', kind: 'pipes',
+      story: () => 'L\'Approximateur a débranché le digicode. Il faut reconnecter le circuit : faites pivoter les tuiles pour relier l\'entrée (à gauche) à la sortie (à droite).',
+      statement: () => '<p>Touchez une tuile pour la faire tourner d\'un quart de tour.</p>',
+      check: (v) => v.solved === true,
+      hints: ['Partez de l\'entrée et avancez tuile par tuile.', 'Les tuiles en bordure ne doivent pas pointer vers l\'extérieur, sauf l\'entrée et la sortie.', 'Le circuit n\'a pas besoin d\'utiliser toutes les tuiles.'],
+      success: [['sigma', 'Bip. Porte ouverte. Le couloir du sous-sol. Ça sent le carton et le complot.']],
+      unlockScene: 'couloir',
+    },
+    {
+      id: '1.9', scene: 'couloir', obj: 'carton', title: 'La boîte de l\'Approximateur', notion: 'derivation',
+      story: () => 'Un carton rectangulaire et une note : « Ma boîte est la plus grande possible. Trouvez son volume, si vous savez dériver. Ha. »',
+      statement: (g) => `<p>Dans un rectangle de $${g.e9.a}$ cm sur $${g.e9.b}$ cm (la largeur vaut $AC$ arrondi au cm), on découpe aux 4 coins des carrés de côté $x$, puis on relève les bords pour former une boîte ouverte.</p>
+        <p>Trouver $x$ qui rend le volume maximal, puis ce volume (à 1 % près).</p>`,
+      inputs: [{ key: 'x', label: 'x (cm)' }, { key: 'V', label: 'Volume max (cm³)' }],
+      check: (v, g) => close(parseNum(v.x), g.e9.x, { rel: 0.01 }) && close(parseNum(v.V), g.e9.V, { rel: 0.01 }),
+      partial: (v, g) => close(parseNum(v.x), g.e9.x, { rel: 0.01 }) ? 'x est juste. Le volume, en revanche…' : null,
+      hints: [
+        'Notion : dérivation et recherche d\'un maximum (fiche « Dérivation »).',
+        (g) => `V(x) = x(${g.e9.a} − 2x)(${g.e9.b} − 2x), avec 0 < x < ${g.e9.a / 2}. Développez puis dérivez : V'(x) est un trinôme.`,
+        (g) => `V'(x) = 12x² − ${4 * (g.e9.a + g.e9.b)}x + ${g.e9.a * g.e9.b}. Gardez la racine qui est dans l'intervalle.`,
+      ],
+      success: [['sigma', (g) => `Volume maximal ${fmt(g.K3, 1)} cm³. K3 au carnet. L\'Approximateur va être vexé.`]],
+      carnet: (g) => ({ K3: `K3 = volume max ≈ ${fmt(g.K3, 1)} cm³` }),
+    },
+    {
+      id: '1.10', scene: 'couloir', obj: 'terminal', title: 'Le journal du digicode', notion: 'regression',
+      story: () => 'Un vieux terminal affiche un tableau de valeurs. Dr B. a écrit au feutre : « Prolongez la tendance jusqu\'à x = 20. »',
+      statement: (g) => `<table class="data"><tr><th>$x$</th>${g.e10.xs.map((x) => `<td>${x}</td>`).join('')}</tr><tr><th>$y$</th>${g.e10.ys.map((y) => `<td>${fmt(y, 1)}</td>`).join('')}</tr></table>
+        <p>Déterminer la droite de régression de $y$ en $x$ (méthode des moindres carrés), puis la valeur estimée de $y$ pour $x = 20$ (à 1 % près). Le mode statistique de la calculatrice est autorisé.</p>`,
+      inputs: [{ key: 'y', label: 'y estimé pour x = 20' }],
+      check: (v, g) => close(parseNum(v.y), g.e10.Y, { rel: 0.01 }),
+      hints: [
+        'Notion : ajustement affine par les moindres carrés (fiche « Régression »).',
+        'a = cov(x, y) / var(x), puis b = ȳ − a x̄. La droite passe par le point moyen.',
+        (g) => `x̄ = 7, ȳ ≈ ${fmt(g.e10.ys.reduce((s, v) => s + v, 0) / 6, 3)}. Il reste a, puis y = a × 20 + b.`,
+      ],
+      success: [['sigma', 'Le terminal affiche : « Badges : voir trousseaux ». Il y en a trois, accrochés au mur.']],
+    },
+    {
+      id: '1.11', scene: 'couloir', obj: 'badges', title: 'Les trousseaux de badges', notion: 'probabilites',
+      story: () => 'Trois trousseaux. Le troisième appartient à l\'Approximateur. On choisit un trousseau au hasard, puis un badge au hasard dans ce trousseau.',
+      statement: (g) => `<table class="data"><tr><th></th><th>Trousseau 1</th><th>Trousseau 2</th><th>Trousseau 3</th></tr>
+        <tr><th>Badges</th>${g.e11.n.map((n) => `<td>${n}</td>`).join('')}</tr><tr><th>Dont qui ouvrent</th>${g.e11.o.map((n) => `<td>${n}</td>`).join('')}</tr></table>
+        <p>Le badge tiré ouvre la porte. Quelle est la probabilité qu'il vienne du trousseau de l'Approximateur ? (valeur décimale à 0,005 près, ou fraction)</p>`,
+      inputs: [{ key: 'p', label: 'Probabilité' }],
+      check: (v, g) => close(parseNum(v.p), g.e11.P, { abs: 0.005 }),
+      partial: (v, g) => { const x = parseNum(v.p); return close(x, g.e11.o[2] / g.e11.n[2], { abs: 0.005 }) ? 'Ça, c\'est P(ouvre | trousseau 3). On demande l\'inverse : P(trousseau 3 | ouvre).' : close(x, g.e11.o[2] / g.e11.n[2] / 3, { abs: 0.005 }) ? 'Ça, c\'est P(trousseau 3 et ouvre). Il faut encore diviser par P(ouvre).' : null; },
+      hints: [
+        'Notion : probabilités conditionnelles et formule de Bayes (fiche « Probabilités »).',
+        'Faites un arbre : 1/3 pour chaque trousseau, puis la proportion de badges qui ouvrent. P(ouvre) = somme des trois branches.',
+        'P(T₃ | O) = P(T₃ ∩ O) / P(O).',
+      ],
+      success: [['sigma', (g) => `${fmt(g.e11.P, 3)}. K4 = ${g.K4}. Les quatre clés sont au carnet.`]],
+      carnet: (g) => ({ K4: `K4 = ${g.K4} (probabilité × 1000)` }),
+      final: true,
+    },
+  ],
+
+  outro: [
+    ['narr', 'La dernière porte s\'ouvre sur un écran. Une grille de nombres défile, puis une signature : « L\'Approximateur ».'],
+    ['sigma', 'Un message chiffré. Avec une matrice. Évidemment.'],
+    ['drb', '« K1, K2, K3, K4… Gardez-les précieusement. Et apprenez les matrices. Vite. »'],
+    ['sigma', 'Niveau 1 terminé. Je dois admettre que je ne m\'y attendais pas. Le niveau 2 arrive bientôt.'],
+  ],
+};
