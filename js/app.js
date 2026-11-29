@@ -50,7 +50,9 @@ function say(lines, bgArt) {
       $('dtext').textContent = val(text, G);
       box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     };
-    box.onclick = next; next();
+    box.onclick = next;
+    $('dskip').onclick = (e) => { e.stopPropagation(); list.length = 0; next(); };
+    next();
   });
 }
 
@@ -127,7 +129,7 @@ function onNode(id) {
 
 // ---------- Environnement d'une énigme ----------
 function openEnv(p) {
-  sfx('open'); show('env');
+  sfx('open'); if ($('env').hidden) history.pushState({ e: 1 }, ''); show('env');
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
   $('eCalc').hidden = !S.tools.includes('sigma');
@@ -149,7 +151,7 @@ function openEnv(p) {
   };
   $('pl').onclick = () => openFiche(p.notion);
   if ($('pn')) $('pn').onclick = openCarnet;
-  $('eBack').onclick = () => { sfx('tap'); renderMap(); };
+  $('eBack').onclick = () => { sfx('tap'); if (history.state && history.state.e) history.back(); else renderMap(); };
   const submit = (v) => checkAnswer(p, v);
   if (p.kind === 'measure') $('pw').appendChild(measureWidget(G, S.tools).el);
   if (p.kind === 'liars') {
@@ -192,26 +194,38 @@ function confetti() {
 function winScreen(p, first) {
   sfx('win'); confetti();
   const n = starsFor(p.id) || 1, w = $('win'); w.hidden = false;
-  w.innerHTML = `<div class="winbox"><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-    <div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>
+  const story = first && p.success ? p.success.map(([who, t]) => `<div class="say">${AV[who] || AV.narr}<span>${esc(val(t, G))}</span></div>`).join('') : `<div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>`;
+  w.innerHTML = `<div class="winbox"><div class="winart">${sceneSVG(p.scene, p.obj, true)}</div><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="winstory">${story}</div>
     ${first && p.reward ? `<div class="reward">Nouvel outil : ${TOOLS[p.reward].icon} ${TOOLS[p.reward].name}</div>` : ''}
     <button class="bigbtn" id="wgo">Continuer</button></div>`;
   [...w.querySelectorAll('.bigstars span')].forEach((s, i) => { if (i < n) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 350 + i * 280); });
   if (first && p.reward) setTimeout(() => sfx('tool'), 1300);
-  $('wgo').onclick = async () => {
-    w.hidden = true;
-    if (first && p.success) await say(p.success, sceneSVG(p.scene, p.obj));
-    renderMap();
-  };
+  $('wgo').onclick = () => { w.hidden = true; sfx('tap'); renderMap(); };
 }
 
 // ---------- Carnet, bibliothèque, calculatrice, menu ----------
-function openModal(html, onClose) { $('mcontent').innerHTML = html; $('modal').hidden = false; $('mclose').onclick = () => closeModal(onClose); }
-function closeModal(cb) { $('modal').hidden = true; $('mcontent').innerHTML = ''; if (cb) cb(); }
+let modalCb = null;
+function openModal(html, onClose) {
+  if ($('modal').hidden) history.pushState({ m: 1 }, '');
+  $('mcontent').innerHTML = html + '<button class="bigbtn alt mfoot" id="mfoot">Fermer</button>'; $('modal').hidden = false; modalCb = onClose || null;
+  $('mclose').onclick = $('mfoot').onclick = () => closeModal();
+  $('modal').onclick = (e) => { if (e.target === $('modal')) closeModal(); };
+}
+function closeModal(cb, fromPop = false) {
+  if ($('modal').hidden) return;
+  $('modal').hidden = true; $('mcontent').innerHTML = '';
+  const c = cb || modalCb; modalCb = null; if (c) c();
+  if (!fromPop && history.state && history.state.m) history.back();
+}
+window.addEventListener('popstate', () => {
+  if (!$('modal').hidden) { closeModal(null, true); return; }
+  if (!$('env').hidden) { renderMap(); }
+});
 function ask(msg, yes = 'Oui') {
   return new Promise((res) => {
     openModal(`<h2>Confirmation</h2><p>${esc(msg)}</p><div class="actions"><button class="btn warn" id="qy">${yes}</button><button class="btn alt" id="qn">Annuler</button></div>`, () => res(false));
-    $('qy').onclick = () => { closeModal(); res(true); }; $('qn').onclick = () => { closeModal(); res(false); };
+    $('qy').onclick = () => { modalCb = null; closeModal(); res(true); }; $('qn').onclick = () => { modalCb = null; closeModal(); res(false); };
   });
 }
 function openCarnet() {
@@ -234,8 +248,8 @@ function openFiche(k, back) {
 function openCalc() {
   if (!S.tools.includes('sigma')) return;
   const keys = ['7', '8', '9', '÷', '(', '4', '5', '6', '×', ')', '1', '2', '3', '−', '^', '0', ',', 'π', '+', '√(', 'ln(', 'exp(', 'sin(', 'cos(', 'tan(', 'ans', 'e', 'C', '⌫', '='];
-  openModal(`<h2>🧮 SIGMA</h2><div class="calc"><div class="screen"><div class="hist" id="ch"></div><div id="cr">0</div></div>
-    <input id="ci" autocomplete="off" placeholder="ex. ln(26/21)/10"><div class="keys">${keys.map((k) => `<button data-k="${k}" class="${k === '=' ? 'eq' : ''}">${k}</button>`).join('')}</div>
+  openModal(`<h2>🧮 SIGMA</h2><div class="calc"><div class="cscreen"><div class="hist" id="ch"></div><div id="cr">0</div></div>
+    <input id="ci" autocomplete="off" inputmode="none" placeholder="ex. ln(26/21)/10"><div class="keys">${keys.map((k) => `<button data-k="${k}" class="${k === '=' ? 'eq' : ''}">${k}</button>`).join('')}</div>
     <div class="actions"><button class="btn alt" id="cdeg">Angles : ${S.deg === false ? 'radians' : 'degrés'}</button></div></div>`);
   const inp = $('ci'), res = $('cr'), hist = $('ch'); let ans = S.ans || 0;
   const run = () => { try { const v = evaluate(inp.value, { deg: S.deg !== false, ans }); ans = v; S.ans = v; res.textContent = fmt(v, 8); hist.insertAdjacentHTML('beforeend', `<div>${esc(inp.value)} = ${fmt(v, 8)}</div>`); hist.scrollTop = 1e6; inp.value = ''; } catch (e) { res.textContent = e.message; } };
@@ -318,12 +332,12 @@ async function launch(state) {
   S = state; L = LEVELS[S.level] || level1; G = L.gen(S.id); setSound(S.settings.sound !== false);
   $('start').hidden = true;
   if (!S.seen.intro1) {
-    const art = sceneSVG('salle', 'tablette');
-    await say([...L.intro.filter(([w]) => w !== 'goal'), ...L.pickups.crayon.lines.filter(([w]) => w !== 'goal')], art); giveTool('crayon'); sfx('tool');
-    await say(L.pickups.sigma.lines.filter(([w]) => w !== 'goal'), art); giveTool('sigma'); sfx('tool');
+    await say(L.introShort, sceneSVG('salle', 'tablette'));
+    giveTool('crayon'); giveTool('sigma'); sfx('tool');
     S.seen.intro1 = true; persist();
   }
   renderMap();
+  if (!S.seen.tools1) { S.seen.tools1 = true; persist(); toast('✏️ Crayon et 🧮 SIGMA ajoutés. Touchez la case 1 pour commencer !', 4500); }
 }
 $('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && !$('map').hidden) renderMap(false); }, 200); });

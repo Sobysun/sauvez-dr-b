@@ -68,8 +68,27 @@ const PROP = {
     <text x="200" y="98" text-anchor="middle" font-family="monospace" font-size="36" fill="#f55">π = 3</text><rect x="140" y="118" width="120" height="14" fill="#f55"/><rect x="160" y="118" width="12" height="14" fill="#300"/><rect x="228" y="118" width="12" height="14" fill="#300"/><text x="200" y="164" text-anchor="middle" font-family="monospace" font-size="11" fill="#f99">L'APPROXIMATEUR</text>`,
 };
 
-export function sceneSVG(bg, prop) {
-  return `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" class="scene">${defs}${BG[bg] || BG.salle}${PROP[prop] || ''}</svg>`;
+
+// États « après réussite » : la tablette s'allume, le tiroir s'ouvre…
+const AFTER = {
+  tablette: `<g filter="url(#sh)"><rect x="40" y="168" width="320" height="40" rx="6" fill="url(#gWood)"/></g>
+    <g filter="url(#sh)" transform="rotate(-4 200 140)"><rect x="110" y="58" width="180" height="124" rx="12" fill="#1b1f27"/><rect x="120" y="68" width="160" height="104" rx="6" fill="#f4f1ff"/>
+    <rect x="120" y="68" width="160" height="18" rx="6" fill="#5b3cc4"/><text x="200" y="81" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">▶ Message de Dr B. · 7 h 01</text>
+    <circle cx="150" cy="118" r="20" fill="#f0c9a0"/><path d="M130 112 q2 -16 20 -16 q18 0 20 16 q-6 -7 -20 -7 q-14 0 -20 7z" fill="#3b2a20"/><circle cx="143" cy="118" r="5" fill="none" stroke="#222" stroke-width="2"/><circle cx="157" cy="118" r="5" fill="none" stroke="#222" stroke-width="2"/><path d="M142 129 q8 5 16 0" stroke="#7a3b2a" stroke-width="2" fill="none"/>
+    <text x="178" y="106" font-size="9" fill="#2b1d4f" font-weight="700">« L'Approximateur</text><text x="178" y="118" font-size="9" fill="#2b1d4f" font-weight="700">a piraté l'horloge</text><text x="178" y="130" font-size="9" fill="#2b1d4f" font-weight="700">et le digicode…</text><text x="178" y="142" font-size="9" fill="#2b1d4f" font-weight="700">Vérifiez vos signes ! »</text>
+    <rect x="130" y="156" width="140" height="5" rx="2" fill="#ddd"/><rect x="130" y="156" width="60" height="5" rx="2" fill="#ff5fa2"/></g>`,
+  tiroir: `<g filter="url(#sh)"><rect x="60" y="40" width="280" height="60" rx="6" fill="#8a5226"/></g><g filter="url(#sh)"><polygon points="50,100 350,100 380,210 20,210" fill="#a8693a"/></g><polygon points="70,110 330,110 352,196 48,196" fill="#6b3c17"/>
+    <g transform="rotate(-8 200 150)"><rect x="90" y="140" width="220" height="22" rx="3" fill="#ffd166" stroke="#c99a1a" stroke-width="2"/>${Array.from({ length: 22 }, (_, k) => `<line x1="${98 + k * 10}" y1="140" x2="${98 + k * 10}" y2="${k % 5 ? 147 : 152}" stroke="#7a5b00" stroke-width="1.5"/>`).join('')}</g>
+    <g transform="rotate(10 260 130)"><rect x="230" y="112" width="70" height="44" fill="#fff" filter="url(#sh)"/><text x="265" y="132" text-anchor="middle" font-size="8" fill="#2b1d4f" font-family="Comic Sans MS, cursive">Casier x, y…</text><text x="265" y="146" text-anchor="middle" font-size="8" fill="#2b1d4f" font-family="Comic Sans MS, cursive">— B.</text></g>`,
+  casiers: null,
+  porte: `<g filter="url(#sh)"><rect x="120" y="10" width="140" height="190" rx="4" fill="#0e1420"/></g><polygon points="120,10 70,0 70,214 120,200" fill="#4d6a8a"/><rect x="130" y="20" width="120" height="180" fill="url(#gGlow)"/>
+    <polygon points="150,200 230,200 280,260 100,260" fill="#fff6c2" opacity=".35"/><g filter="url(#sh)"><rect x="282" y="80" width="56" height="84" rx="6" fill="#222831"/></g><rect x="290" y="88" width="40" height="18" rx="3" fill="#032"/><text x="310" y="101" text-anchor="middle" font-family="monospace" font-size="9" fill="#39ff88">OUVERT</text>`,
+};
+AFTER.casiers = (PROP.casiers || '') + `<g filter="url(#sh)"><polygon points="206,90 236,82 236,140 206,142" fill="#d8e2ef"/></g><rect x="206" y="90" width="54" height="52" fill="#1d2b40"/><rect x="214" y="104" width="38" height="28" fill="#fff" transform="rotate(-6 233 118)"/><text x="233" y="122" text-anchor="middle" font-size="7" fill="#2b1d4f" transform="rotate(-6 233 118)">4 robots…</text>`;
+
+export function sceneSVG(bg, prop, done = false) {
+  const pr = (done && AFTER[prop]) || PROP[prop] || '';
+  return `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" class="scene">${defs}${BG[bg] || BG.salle}${pr}</svg>`;
 }
 
 // Mondes de la carte : couleurs et petits décors

@@ -21,6 +21,10 @@ export const level1 = {
   gen: genLevel1, answerKey: answerKey1,
   scenes: ['salle', 'couloir'],
 
+  introShort: [
+    ['narr', 'Lundi, 8 h. Dr B. ne vient pas en TD. Sur son bureau : sa tablette verrouillée, un crayon… et SIGMA, sa calculatrice qui parle.'],
+    ['sigma', 'Dr B. a été enlevé par l\'Approximateur, une IA qui croit que π = 3. Chaque indice se gagne par un calcul. Je vous prête mes services. Allez, au travail.'],
+  ],
   intro: [
     ['narr', 'Lundi, 8 h 02. Salle de TD. Les étudiants sont là, les copies aussi. Dr B., lui, n\'est pas là. En vingt ans, il n\'a jamais été en retard.'],
     ['narr', 'Sur son bureau : un café, une tablette verrouillée, une pile de copies… et quelque chose qui clignote dessous.'],
