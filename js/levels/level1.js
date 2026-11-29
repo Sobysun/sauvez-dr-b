@@ -13,6 +13,9 @@ const poly = (a, b, c) => {
 };
 const fac = (a, r, s) => `${a === 1 ? '' : a === -1 ? '-' : a}(x ${r > 0 ? '-' : '+'} ${Math.abs(r)})(x ${s > 0 ? '-' : '+'} ${Math.abs(s)})`;
 
+// Énoncé structuré : contexte, données, ce qu'on cherche, format de la réponse.
+const sec = ({ ctx, data = [], find, form }) => `${ctx ? `<p>${ctx}</p>` : ''}${data.length ? `<p class="lab">Données</p><ul class="dl">${data.map((d) => `<li>${d}</li>`).join('')}</ul>` : ''}<p class="lab">À trouver</p>${/^1\) /.test(find) ? `<ol class="steps">${find.split(/\s*\d\) /).filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ol>` : `<p>${find}</p>`}${form ? `<p class="fmt">✍️ ${form}</p>` : ''}`;
+
 export const level1 = {
   n: 1, version: L1_VERSION, title: 'Le bureau de Dr B.',
   gen: genLevel1, answerKey: answerKey1,
@@ -42,9 +45,13 @@ export const level1 = {
     {
       id: '1.1', scene: 'salle', obj: 'tablette', title: 'La tablette verrouillée', notion: 'puissances',
       needs: ['sigma'],
-      story: () => 'Un post-it collé sur la tablette, de l\'écriture de Dr B. : « Mon code ? Le résultat en notation scientifique. D\'abord la mantisse, puis l\'exposant. Évidemment. »',
-      statement: (g) => `Écrire $E$ sous la forme $a \\times 10^{n}$ avec $1 \\le a < 10$ :
-        $$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)}) \\times (${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$$`,
+      story: () => 'Un post-it de Dr B. est collé sur la tablette : « Mon code ? La valeur de E en notation scientifique. D\'abord la mantisse, puis l\'exposant. »',
+      statement: (g) => sec({
+        ctx: 'Le code de la tablette est caché dans ce nombre :',
+        data: [`$$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)}) \\times (${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$$`],
+        find: 'Écrire $E$ en notation scientifique, c\'est-à-dire sous la forme $a \\times 10^{n}$ avec $1 \\le a < 10$ ($a$ est la <b>mantisse</b>, $n$ l\'<b>exposant</b>, un entier relatif).',
+        form: 'Donnez $a$ exactement (exemple : 4,5) et $n$ (exemple : −3). Calculatrice inutile : tout se fait avec les règles des puissances.',
+      }),
       inputs: [{ key: 'a', label: 'Mantisse a' }, { key: 'n', label: 'Exposant n' }],
       check: (v, g) => close(parseNum(v.a), g.e1.mant, { abs: 1e-6 }) && parseNum(v.n) === g.e1.exp,
       partial: (v, g) => close(parseNum(v.a) * 10 ** parseNum(v.n), g.e1.mant * 10 ** g.e1.exp, { rel: 1e-6 }) ? 'La valeur est juste, mais ce n\'est pas la notation scientifique : il faut 1 ≤ a < 10.' : null,
@@ -57,10 +64,12 @@ export const level1 = {
     },
     {
       id: '1.2', scene: 'salle', obj: 'tiroir', title: 'Le tiroir à deux cadrans', notion: 'second-degre',
-      story: () => 'Le tiroir du bureau porte deux cadrans. Une étiquette de l\'Approximateur : « Les cadrans = les racines. J\'ai même factorisé pour vous. De rien. »',
-      statement: (g) => `L'Approximateur a écrit :
-        $$${poly(g.e2.a, g.e2.b, g.e2.c)} = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$$
-        Sa factorisation est-elle juste ? Donner les deux racines du trinôme, de la plus petite à la plus grande.`,
+      story: () => 'Le tiroir du bureau est fermé par deux cadrans. L\'Approximateur a collé une étiquette : « Les cadrans, ce sont les racines. J\'ai même factorisé pour vous. De rien. »',
+      statement: (g) => sec({
+        data: [`On considère le trinôme $P(x) = ${poly(g.e2.a, g.e2.b, g.e2.c)}$.`, `L\'Approximateur affirme que $P(x) = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$. <b>Attention : cette factorisation contient une erreur.</b>`],
+        find: 'Résoudre l\'équation $P(x) = 0$ : les deux solutions sont les réglages des deux cadrans.',
+        form: 'Donnez d\'abord la plus petite solution, puis la plus grande (ce sont des entiers).',
+      }),
       inputs: [{ key: 'x1', label: 'Plus petite racine' }, { key: 'x2', label: 'Plus grande racine' }],
       check: (v, g) => parseNum(v.x1) === g.e2.lo && parseNum(v.x2) === g.e2.hi,
       partial: (v, g) => (parseNum(v.x1) === g.e2.hi && parseNum(v.x2) === g.e2.lo) ? 'Les bonnes valeurs, dans le mauvais ordre.' : (parseNum(v.x1) === g.e2.wrong[0] && parseNum(v.x2) === -g.e2.wrong[1]) || (parseNum(v.x1) === Math.min(...g.e2.wrong) && parseNum(v.x2) === Math.max(...g.e2.wrong)) ? 'Vous avez cru l\'Approximateur. Redéveloppez sa factorisation.' : null,
@@ -74,9 +83,13 @@ export const level1 = {
     },
     {
       id: '1.3', scene: 'salle', obj: 'casiers', title: 'Les casiers', notion: 'systemes',
-      story: () => 'Le mot de Dr B., suite : « Mon casier est en rangée x, colonne y. »',
-      statement: (g) => `« ${g.e3.a1} fois la rangée plus ${g.e3.b1} fois la colonne font ${g.e3.c1}. ${g.e3.a2} fois la rangée moins ${g.e3.b2} fois la colonne font ${fmt(g.e3.c2)}. »
-        $$\\begin{cases} ${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1} \\\\ ${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2} \\end{cases}$$`,
+      story: () => 'Dans le tiroir, un mot de Dr B. : « Les clés sont dans mon casier, rangée x, colonne y. Je ne l\'écris pas en clair, l\'Approximateur lit par-dessus mon épaule. »',
+      statement: (g) => sec({
+        ctx: 'Le mur compte des casiers numérotés par rangée $x$ et colonne $y$ (entiers de 1 à 9).',
+        data: [`« ${g.e3.a1} fois la rangée plus ${g.e3.b1} fois la colonne font ${g.e3.c1}. »`, `« ${g.e3.a2} fois la rangée moins ${g.e3.b2} fois la colonne font ${fmt(g.e3.c2)}. »`, `Autrement dit : $$\\begin{cases} ${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1} \\\\ ${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2} \\end{cases}$$`],
+        find: 'Résoudre le système pour trouver la rangée $x$ et la colonne $y$ du casier.',
+        form: 'Donnez $x$ puis $y$.',
+      }),
       inputs: [{ key: 'x', label: 'Rangée x' }, { key: 'y', label: 'Colonne y' }],
       check: (v, g) => parseNum(v.x) === g.e3.x && parseNum(v.y) === g.e3.y,
       partial: (v, g) => (parseNum(v.x) === g.e3.y && parseNum(v.y) === g.e3.x) ? 'Rangée et colonne inversées. Classique.' : null,
@@ -89,8 +102,13 @@ export const level1 = {
     },
     {
       id: '1.4', scene: 'salle', obj: 'robots', title: 'L\'interrogatoire', notion: 'logique', kind: 'liars',
-      story: () => 'Quatre robots alignés, l\'air (très) innocent. Un seul ment, et c\'est le complice de l\'Approximateur. Les trois autres disent vrai.',
-      statement: (g) => g.e4.stmts.map((s, i) => `<p class="say"><b>${ROBOTS[i]}</b> : « ${sayText(s, i)} »</p>`).join('') + '<p>Touchez le complice.</p>',
+      story: () => 'Quatre robots de l\'atelier ont vu Dr B. partir. L\'un d\'eux est le complice de l\'Approximateur… et il est le seul à mentir.',
+      statement: (g) => sec({
+        ctx: '<b>Règle :</b> exactement un robot ment (sa phrase est fausse) et c\'est le complice. Les trois autres disent la vérité.',
+        data: g.e4.stmts.map((s, i) => `<b>${ROBOTS[i]}</b> : « ${sayText(s, i)} »`),
+        find: 'Quel robot est le complice ?',
+        form: 'Touchez le robot complice, dans le décor ou dans la liste ci-dessous.',
+      }),
       check: (v, g) => +v.pick === g.e4.liar,
       hints: [
         'Supposez qu\'un robot est le menteur, puis vérifiez si les trois autres disent bien vrai.',
@@ -102,11 +120,14 @@ export const level1 = {
     },
     {
       id: '1.5', scene: 'salle', obj: 'horloge', title: 'L\'horloge piratée', notion: 'exp-ln',
-      story: () => 'À l\'instant de l\'enlèvement, l\'Approximateur a lancé un « compteur » sur l\'horloge. Sa valeur décroît selon $f(t) = a + b\\,e^{-kt}$, avec $t$ en minutes depuis l\'enlèvement. L\'écran garde deux relevés.',
-      statement: (g) => `<table class="data"><tr><th>Heure</th><td>7 h 50</td><td>8 h 00</td></tr><tr><th>Valeur affichée</th><td>${fmt(g.e5.f1)}</td><td>${fmt(g.e5.f2)}</td></tr></table>
-        <p>La notice précise : $a = ${g.e5.a}$ (valeur limite). Trouver $k$ (en min⁻¹).</p>`,
+      story: () => 'Au moment de l\'enlèvement, l\'Approximateur a lancé un compteur sur l\'horloge de la salle. Il ne s\'arrête jamais. Grave erreur : un compteur, ça se calcule.',
+      statement: (g) => sec({
+        data: [`La valeur du compteur suit $f(t) = a + b\\,e^{-kt}$, où $t$ est le temps en minutes écoulé <b>depuis l\'enlèvement</b>, et $b > 0$, $k > 0$.`, `La valeur limite est $a = ${g.e5.a}$.`, `Deux relevés sont affichés : <table class="data"><tr><th>Heure</th><td>7 h 50</td><td>8 h 00</td></tr><tr><th>Valeur de $f$</th><td>${fmt(g.e5.f1)}</td><td>${fmt(g.e5.f2)}</td></tr></table>`, 'On ne connaît ni $b$ ni l\'heure de l\'enlèvement, mais on sait que les deux relevés sont séparés de 10 minutes.'],
+        find: 'La constante $k$ (en min⁻¹).',
+        form: 'Donnez $k$ arrondi au dix-millième (4 chiffres après la virgule, exemple : 0,0312).',
+      }),
       inputs: [{ key: 'k', label: 'k (min⁻¹)' }],
-      check: (v, g) => close(parseNum(v.k), g.e5.k, { rel: 0.02 }),
+      check: (v, g) => close(parseNum(v.k), g.e5.k, { rel: 0.02, abs: 0.00006 }),
       partial: (v, g) => close(parseNum(v.k), -g.e5.k, { rel: 0.02 }) ? 'Le signe. k est positif ici : la décroissance est déjà dans le « − ».' : null,
       hints: [
         'Notion : fonction exponentielle et logarithme (fiche « Exponentielle et ln »).',
@@ -118,8 +139,12 @@ export const level1 = {
     },
     {
       id: '1.6', scene: 'salle', obj: 'horloge', title: 'L\'heure de l\'enlèvement', notion: 'exp-ln',
-      story: () => 'En fouillant les menus de l\'horloge, on trouve la valeur du compteur à son lancement.',
-      statement: (g) => `<p>Au lancement ($t = 0$), le compteur valait $f(0) = ${tex(g.e5.f0)}$. À 8 h 00, il valait $${tex(g.e5.f2)}$. Avec le $k$ trouvé, à quelle heure a eu lieu l'enlèvement ? (format 7 h 25, à 2 minutes près)</p>`,
+      story: () => 'En fouillant les menus de l\'horloge, on trouve la valeur du compteur au moment où il a été lancé.',
+      statement: (g) => sec({
+        data: [`Même compteur : $f(t) = a + b\\,e^{-kt}$, avec $a = ${g.e5.a}$ et le $k$ trouvé à l\'énigme précédente (il est dans le carnet).`, `Au lancement ($t = 0$, instant de l\'enlèvement) : $f(0) = ${tex(g.e5.f0)}$.`, `À 8 h 00, le compteur valait $${tex(g.e5.f2)}$.`],
+        find: '1) La valeur de $b$. 2) La durée $t$ écoulée entre l\'enlèvement et 8 h 00, en résolvant $f(t) = ' + tex(g.e5.f2) + '$. 3) L\'heure de l\'enlèvement.',
+        form: 'Donnez l\'heure de l\'enlèvement, à 2 minutes près. Sur le clavier, tapez par exemple 7 h 25 avec la touche h.',
+      }),
       inputs: [{ key: 't', label: 'Heure (ex. 7 h 25)', kind: 'time' }],
       check: (v, g) => close(parseTime(v.t), g.e6.T, { abs: 2 }),
       partial: (v, g) => { const p = parseNum(v.t); return close(p, g.e6.t2, { abs: 2 }) ? 'Ça, c\'est la durée écoulée depuis l\'enlèvement. On demande l\'heure.' : null; },
@@ -134,8 +159,12 @@ export const level1 = {
     {
       id: '1.7', scene: 'salle', obj: 'plan', title: 'Le plan du sous-sol', notion: 'produit-scalaire', kind: 'measure',
       needs: ['regle', 'rapporteur'],
-      story: () => 'Le plan du sous-sol est punaisé au tableau. Le chariot est passé par B, puis vers A ; la sortie de secours est en C. Les cotes ont été effacées, mais l\'échelle est là.',
-      statement: () => '<p>Mesurez $BA$, $BC$ et l\'angle $\\widehat{ABC}$ avec la règle et le rapporteur, puis <b>calculez</b> la distance $AC$ en mètres (à 2 % près).</p>',
+      story: () => 'Au tableau, le plan du sous-sol. Dr B. a été emmené de A jusqu\'à B, puis vers C. La distance directe de A à C est le code de la porte, mais l\'Approximateur a effacé toutes les longueurs.',
+      statement: () => sec({
+        data: ['Le plan est à l\'échelle : <b>1 cm sur le plan représente 2 m en réalité</b>.', 'La règle 📏 mesure une longueur sur le plan (touchez deux points) ; le rapporteur 📐 mesure un angle (touchez trois points : un côté, le sommet, l\'autre côté).'],
+        find: '1) Mesurer $BA$ et $BC$ sur le plan, et l\'angle $\\widehat{ABC}$. 2) Convertir les longueurs en mètres. 3) <b>Calculer</b> la distance réelle $AC$ (le triangle n\'est pas rectangle).',
+        form: 'Donnez $AC$ en mètres, à 2 % près.',
+      }),
       inputs: [{ key: 'ac', label: 'AC (m)' }],
       check: (v, g) => close(parseNum(v.ac), g.e7.AC, { rel: 0.02 }),
       partial: (v, g) => { const x = parseNum(v.ac); return close(x, g.e7.L1 + g.e7.L2, { rel: 0.02 }) ? 'On ne va pas en ligne droite de A à C en passant par B. Et non, on n\'additionne pas des longueurs de côtés.' : close(x, Math.hypot(g.e7.L1, g.e7.L2), { rel: 0.02 }) ? 'Pythagore ? Le triangle n\'est pas rectangle. Regardez l\'angle en B.' : null; },
@@ -149,8 +178,12 @@ export const level1 = {
     },
     {
       id: '1.8', scene: 'salle', obj: 'porte', title: 'Le digicode', notion: 'logique', kind: 'pipes',
-      story: () => 'L\'Approximateur a débranché le digicode. Il faut reconnecter le circuit : faites pivoter les tuiles pour relier l\'entrée (à gauche) à la sortie (à droite).',
-      statement: () => '<p>Touchez une tuile pour la faire tourner d\'un quart de tour.</p>',
+      story: () => 'Le digicode de la porte du sous-sol a été débranché par l\'Approximateur. Il faut le recâbler.',
+      statement: () => sec({
+        ctx: 'Chaque tuile est un morceau de câble. Touchez une tuile pour la faire tourner d\'un quart de tour.',
+        find: 'Former un chemin continu qui relie l\'entrée <b>IN</b> (à gauche) à la sortie <b>OUT</b> (à droite).',
+        form: 'Le circuit s\'allume en vert dès qu\'il est fermé. Toutes les tuiles ne servent pas.',
+      }),
       check: (v) => v.solved === true,
       hints: ['Partez de l\'entrée et avancez tuile par tuile.', 'Les tuiles en bordure ne doivent pas pointer vers l\'extérieur, sauf l\'entrée et la sortie.', 'Le circuit n\'a pas besoin d\'utiliser toutes les tuiles.'],
       success: [['sigma', 'Bip. Porte ouverte. Le couloir du sous-sol. Ça sent le carton et le complot.']],
@@ -158,9 +191,12 @@ export const level1 = {
     },
     {
       id: '1.9', scene: 'couloir', obj: 'carton', title: 'La boîte de l\'Approximateur', notion: 'derivation',
-      story: () => 'Un carton rectangulaire et une note : « Ma boîte est la plus grande possible. Trouvez son volume, si vous savez dériver. Ha. »',
-      statement: (g) => `<p>Dans un rectangle de $${g.e9.a}$ cm sur $${g.e9.b}$ cm (la largeur vaut $AC$ arrondi au cm), on découpe aux 4 coins des carrés de côté $x$, puis on relève les bords pour former une boîte ouverte.</p>
-        <p>Trouver $x$ qui rend le volume maximal, puis ce volume (à 1 % près).</p>`,
+      story: () => 'Dans le couloir, un carton plat et une note de l\'Approximateur : « J\'ai fabriqué la plus grande boîte possible. Trouvez son volume, si vous savez dériver. Ha. »',
+      statement: (g) => sec({
+        data: [`Une feuille de carton rectangulaire de $${g.e9.a}$ cm sur $${g.e9.b}$ cm (la largeur ${g.e9.a} cm est votre distance $AC$ arrondie au cm).`, 'On découpe un carré de côté $x$ (en cm) à chacun des 4 coins, puis on relève les bords : on obtient une boîte sans couvercle de hauteur $x$.'],
+        find: '1) Exprimer le volume $V(x)$ de la boîte. 2) Trouver la valeur de $x$, entre 0 et ' + fmt(g.e9.a / 2, 1) + ' cm, qui rend ce volume maximal. 3) Calculer ce volume maximal.',
+        form: 'Donnez $x$ (en cm) et le volume maximal (en cm³), à 1 % près.',
+      }),
       inputs: [{ key: 'x', label: 'x (cm)' }, { key: 'V', label: 'Volume max (cm³)' }],
       check: (v, g) => close(parseNum(v.x), g.e9.x, { rel: 0.01 }) && close(parseNum(v.V), g.e9.V, { rel: 0.01 }),
       partial: (v, g) => close(parseNum(v.x), g.e9.x, { rel: 0.01 }) ? 'x est juste. Le volume, en revanche…' : null,
@@ -174,9 +210,12 @@ export const level1 = {
     },
     {
       id: '1.10', scene: 'couloir', obj: 'terminal', title: 'Le journal du digicode', notion: 'regression',
-      story: () => 'Un vieux terminal affiche un tableau de valeurs. Dr B. a écrit au feutre : « Prolongez la tendance jusqu\'à x = 20. »',
-      statement: (g) => `<table class="data"><tr><th>$x$</th>${g.e10.xs.map((x) => `<td>${x}</td>`).join('')}</tr><tr><th>$y$</th>${g.e10.ys.map((y) => `<td>${fmt(y, 1)}</td>`).join('')}</tr></table>
-        <p>Déterminer la droite de régression de $y$ en $x$ (méthode des moindres carrés), puis la valeur estimée de $y$ pour $x = 20$ (à 1 % près). Le mode statistique de la calculatrice est autorisé.</p>`,
+      story: () => 'Le vieux terminal du couloir affiche le journal du digicode. Dr B. a écrit dessus au feutre : « Prolongez la tendance jusqu\'à x = 20. »',
+      statement: (g) => sec({
+        data: [`Le journal donne 6 couples $(x\\,;\\,y)$ : <table class="data"><tr><th>$x$</th>${g.e10.xs.map((x) => `<td>${x}</td>`).join('')}</tr><tr><th>$y$</th>${g.e10.ys.map((y) => `<td>${fmt(y, 1)}</td>`).join('')}</tr></table>`, 'Les points sont presque alignés.'],
+        find: '1) L\'équation $y = ax + b$ de la droite d\'ajustement par la méthode des moindres carrés (régression de $y$ en $x$). 2) La valeur de $y$ prévue par cette droite pour $x = 20$.',
+        form: 'Donnez la valeur de $y$ pour $x = 20$, à 1 % près. Le mode statistique de la calculatrice est autorisé.',
+      }),
       inputs: [{ key: 'y', label: 'y estimé pour x = 20' }],
       check: (v, g) => close(parseNum(v.y), g.e10.Y, { rel: 0.01 }),
       hints: [
@@ -188,10 +227,12 @@ export const level1 = {
     },
     {
       id: '1.11', scene: 'couloir', obj: 'badges', title: 'Les trousseaux de badges', notion: 'probabilites',
-      story: () => 'Trois trousseaux. Le troisième appartient à l\'Approximateur. On choisit un trousseau au hasard, puis un badge au hasard dans ce trousseau.',
-      statement: (g) => `<table class="data"><tr><th></th><th>Trousseau 1</th><th>Trousseau 2</th><th>Trousseau 3</th></tr>
-        <tr><th>Badges</th>${g.e11.n.map((n) => `<td>${n}</td>`).join('')}</tr><tr><th>Dont qui ouvrent</th>${g.e11.o.map((n) => `<td>${n}</td>`).join('')}</tr></table>
-        <p>Le badge tiré ouvre la porte. Quelle est la probabilité qu'il vienne du trousseau de l'Approximateur ? (valeur décimale à 0,005 près, ou fraction)</p>`,
+      story: () => 'Au mur, trois trousseaux de badges. Le trousseau 3 appartient à l\'Approximateur. Un seul badge suffit pour ouvrir la dernière porte.',
+      statement: (g) => sec({
+        data: [`<table class="data"><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr><tr><th>Nombre de badges</th>${g.e11.n.map((n) => `<td>${n}</td>`).join('')}</tr><tr><th>Dont badges qui ouvrent</th>${g.e11.o.map((n) => `<td>${n}</td>`).join('')}</tr></table>`, 'On choisit un trousseau au hasard (chacun avec la probabilité 1/3), puis un badge au hasard dans ce trousseau (tous ses badges ont la même chance d\'être tirés).', 'On constate que le badge tiré <b>ouvre</b> la porte.'],
+        find: 'La probabilité que ce badge provienne du trousseau 3, sachant qu\'il ouvre la porte.',
+        form: 'Donnez la probabilité arrondie au millième (exemple : 0,375) ou sous forme de fraction (exemple : 3/8).',
+      }),
       inputs: [{ key: 'p', label: 'Probabilité' }],
       check: (v, g) => close(parseNum(v.p), g.e11.P, { abs: 0.005 }),
       partial: (v, g) => { const x = parseNum(v.p); return close(x, g.e11.o[2] / g.e11.n[2], { abs: 0.005 }) ? 'Ça, c\'est P(ouvre | trousseau 3). On demande l\'inverse : P(trousseau 3 | ouvre).' : close(x, g.e11.o[2] / g.e11.n[2] / 3, { abs: 0.005 }) ? 'Ça, c\'est P(trousseau 3 et ouvre). Il faut encore diviser par P(ouvre).' : null; },
