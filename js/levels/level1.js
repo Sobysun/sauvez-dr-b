@@ -16,6 +16,33 @@ const fac = (a, r, s) => `${a === 1 ? '' : a === -1 ? '-' : a}(x ${r > 0 ? '-' :
 // Énoncé structuré : contexte, données, ce qu'on cherche, format de la réponse.
 const sec = ({ ctx, data = [], find, form }) => `${ctx ? `<p>${ctx}</p>` : ''}${data.length ? `<p class="lab">Données</p><ul class="dl">${data.map((d) => `<li>${d}</li>`).join('')}</ul>` : ''}<p class="lab">À trouver</p>${/^1\) /.test(find) ? `<ol class="steps">${find.split(/\s*\d\) /).filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ol>` : `<p>${find}</p>`}${form ? `<p class="fmt">✍️ ${form}</p>` : ''}`;
 
+
+// Schéma du patron de la boîte : feuille a × b, carrés de côté x aux coins, pliage.
+function boxDiagram(a, b) {
+  const W = 230, H = Math.round(W * a / b), X = 34, ox = 30, oy = 22;
+  const sq = (x, y) => `<rect x="${x}" y="${y}" width="${X}" height="${X}" fill="#ffd6d6" stroke="#e63946" stroke-width="2"/><line x1="${x}" y1="${y}" x2="${x + X}" y2="${y + X}" stroke="#e63946" stroke-width="1.5"/><line x1="${x + X}" y1="${y}" x2="${x}" y2="${y + X}" stroke="#e63946" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 420 ${H + 70}" class="schema" role="img" aria-label="Patron de la boîte">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#2b1d4f"/></marker></defs>
+  <rect x="${ox}" y="${oy}" width="${W}" height="${H}" fill="#e3b27c" stroke="#8a5226" stroke-width="2.5"/>
+  ${sq(ox, oy)}${sq(ox + W - X, oy)}${sq(ox, oy + H - X)}${sq(ox + W - X, oy + H - X)}
+  <rect x="${ox + X}" y="${oy + X}" width="${W - 2 * X}" height="${H - 2 * X}" fill="none" stroke="#5a3418" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <line x1="${ox}" y1="${oy + H + 18}" x2="${ox + W}" y2="${oy + H + 18}" stroke="#2b1d4f" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="${ox + W / 2}" y="${oy + H + 36}" text-anchor="middle" font-size="15" font-weight="800" fill="#2b1d4f">${b} cm</text>
+  <line x1="${ox - 14}" y1="${oy}" x2="${ox - 14}" y2="${oy + H}" stroke="#2b1d4f" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="${ox - 18}" y="${oy + H / 2}" text-anchor="middle" font-size="15" font-weight="800" fill="#2b1d4f" transform="rotate(-90 ${ox - 18} ${oy + H / 2})">${a} cm</text>
+  <text x="${ox + X / 2}" y="${oy - 6}" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#e63946">x</text>
+  <text x="${ox + X + 8}" y="${oy + X / 2 + 5}" font-size="14" font-style="italic" font-weight="700" fill="#e63946">x</text>
+  <text x="${ox + W / 2}" y="${oy + H / 2 + 5}" text-anchor="middle" font-size="12" fill="#5a3418">fond de la boîte</text>
+  <path d="M${ox + W + 18} ${oy + H / 2} h34" stroke="#2b1d4f" stroke-width="2" marker-end="url(#ar)"/><text x="${ox + W + 35}" y="${oy + H / 2 - 8}" text-anchor="middle" font-size="11" fill="#2b1d4f">plier</text>
+  <g transform="translate(${ox + W + 62} ${oy + H / 2 - 40})">
+    <polygon points="0,30 60,30 60,80 0,80" fill="#c48a4f" stroke="#8a5226" stroke-width="2"/><polygon points="60,30 90,12 90,62 60,80" fill="#b07a42" stroke="#8a5226" stroke-width="2"/>
+    <polygon points="0,30 30,12 90,12 60,30" fill="#5a3418" opacity=".55" stroke="#8a5226" stroke-width="2"/>
+    <line x1="-8" y1="30" x2="-8" y2="80" stroke="#e63946" stroke-width="2"/><text x="-14" y="60" text-anchor="end" font-size="14" font-style="italic" font-weight="700" fill="#e63946">x</text>
+  </g>
+  <text x="${ox}" y="${oy + H + 58}" font-size="11" fill="#6c5f8c"><tspan fill="#e63946" font-weight="700">■</tspan> carrés découpés   <tspan font-weight="700">- - -</tspan> lignes de pliage</text>
+</svg>`;
+}
+
 export const level1 = {
   n: 1, version: L1_VERSION, title: 'Le bureau de Dr B.',
   gen: genLevel1, answerKey: answerKey1,
@@ -57,6 +84,7 @@ export const level1 = {
       id: '1.1', scene: 'salle', obj: 'tablette', title: 'La tablette verrouillée', notion: 'puissances',
       needs: ['sigma'],
       story: () => 'Post-it de Dr B. sur la tablette :\n**« Mon code ? E en notation scientifique. La mantisse, puis l\'exposant. »**',
+      postits: (g) => [`$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)})(${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$`, 'But : $E = a \\times 10^{n}$ avec $1 \\le a < 10$'],
       statement: (g) => sec({
         ctx: 'Le code de la tablette est caché dans ce nombre :',
         data: [`$$E = \\dfrac{(${g.e1.u} \\times ${pw(g.e1.p)}) \\times (${g.e1.v} \\times ${pw(g.e1.q)})^{2}}{${g.e1.w} \\times ${pw(g.e1.r)}}$$`],
@@ -76,8 +104,9 @@ export const level1 = {
     {
       id: '1.2', scene: 'salle', obj: 'tiroir', title: 'Le tiroir à deux cadrans', notion: 'second-degre',
       story: () => 'Le tiroir est fermé par **deux cadrans**.\nÉtiquette de l\'Approximateur : « Les cadrans = **les racines**. J\'ai même factorisé pour vous. De rien. »',
+      postits: (g) => [`$P(x) = ${poly(g.e2.a, g.e2.b, g.e2.c)}$`, 'La factorisation de l\'Approximateur est <b>fausse</b>', 'But : les 2 solutions de $P(x) = 0$'],
       statement: (g) => sec({
-        data: [`On considère le trinôme $P(x) = ${poly(g.e2.a, g.e2.b, g.e2.c)}$.`, `L\'Approximateur affirme que $P(x) = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$. <b>Attention : cette factorisation contient une erreur.</b>`],
+        data: [`On considère le trinôme : $$P(x) = ${poly(g.e2.a, g.e2.b, g.e2.c)}$$`, `L\'Approximateur affirme que : $$P(x) = ${fac(g.e2.a, g.e2.wrong[0], g.e2.wrong[1])}$$ <b>Attention : cette factorisation contient une erreur.</b>`],
         find: 'Résoudre l\'équation $P(x) = 0$ : les deux solutions sont les réglages des deux cadrans.',
         form: 'Donnez d\'abord la plus petite solution, puis la plus grande (ce sont des entiers).',
       }),
@@ -95,6 +124,7 @@ export const level1 = {
     {
       id: '1.3', scene: 'salle', obj: 'casiers', title: 'Les casiers', notion: 'systemes',
       story: () => 'Mot de Dr B. :\n**« Les clés sont dans mon casier, rangée x, colonne y. »**\nPas en clair : l\'Approximateur lit par-dessus son épaule.',
+      postits: (g) => [`$${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1}$`, `$${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2}$`, '$x$ = rangée, $y$ = colonne, entiers de 1 à 9'],
       statement: (g) => sec({
         ctx: 'Le mur compte des casiers numérotés par rangée $x$ et colonne $y$ (entiers de 1 à 9).',
         data: [`« ${g.e3.a1} fois la rangée plus ${g.e3.b1} fois la colonne font ${g.e3.c1}. »`, `« ${g.e3.a2} fois la rangée moins ${g.e3.b2} fois la colonne font ${fmt(g.e3.c2)}. »`, `Autrement dit : $$\\begin{cases} ${g.e3.a1}x + ${g.e3.b1}y = ${g.e3.c1} \\\\ ${g.e3.a2}x - ${g.e3.b2}y = ${g.e3.c2} \\end{cases}$$`],
@@ -114,6 +144,7 @@ export const level1 = {
     {
       id: '1.4', scene: 'salle', obj: 'robots', title: 'L\'interrogatoire', notion: 'logique', kind: 'liars',
       story: () => '**4 robots** ont vu Dr B. partir.\nL\'un d\'eux est **le complice**… et c\'est **le seul à mentir**.',
+      postits: () => ['<b>1 seul</b> robot ment', 'Le menteur = le complice', 'Les 3 autres disent vrai'],
       statement: (g) => sec({
         ctx: '<b>Règle :</b> exactement un robot ment (sa phrase est fausse) et c\'est le complice. Les trois autres disent la vérité.',
         data: g.e4.stmts.map((s, i) => `<b>${ROBOTS[i]}</b> : « ${sayText(s, i)} »`),
@@ -132,6 +163,7 @@ export const level1 = {
     {
       id: '1.5', scene: 'salle', obj: 'horloge', title: 'L\'horloge piratée', notion: 'exp-ln',
       story: () => 'À l\'instant de l\'enlèvement, l\'Approximateur a lancé **un compteur** sur l\'horloge.\nUn compteur, ça **se calcule**.',
+      postits: (g) => ['$f(t) = a + b\\,e^{-kt}$', `$a = ${g.e5.a}$`, `7 h 50 : $f = ${tex(g.e5.f1)}$`, `8 h 00 : $f = ${tex(g.e5.f2)}$`, 'But : $k$ (4 décimales)'],
       statement: (g) => sec({
         data: [`La valeur du compteur suit $f(t) = a + b\\,e^{-kt}$, où $t$ est le temps en minutes écoulé <b>depuis l\'enlèvement</b>, et $b > 0$, $k > 0$.`, `La valeur limite est $a = ${g.e5.a}$.`, `Deux relevés sont affichés : <table class="data"><tr><th>Heure</th><td>7 h 50</td><td>8 h 00</td></tr><tr><th>Valeur de $f$</th><td>${fmt(g.e5.f1)}</td><td>${fmt(g.e5.f2)}</td></tr></table>`, 'On ne connaît ni $b$ ni l\'heure de l\'enlèvement, mais on sait que les deux relevés sont séparés de 10 minutes.'],
         find: 'La constante $k$ (en min⁻¹).',
@@ -151,6 +183,7 @@ export const level1 = {
     {
       id: '1.6', scene: 'salle', obj: 'horloge', title: 'L\'heure de l\'enlèvement', notion: 'exp-ln',
       story: () => 'Dans les menus de l\'horloge : la **valeur du compteur au lancement**.\nOn peut remonter le temps.',
+      postits: (g) => [`$a = ${g.e5.a}$, $k \\approx ${tex(g.e5.k, 4)}$`, `$f(0) = ${tex(g.e5.f0)}$`, `8 h 00 : $f = ${tex(g.e5.f2)}$`, 'But : l\'heure de l\'enlèvement (± 2 min)'],
       statement: (g) => sec({
         data: [`Même compteur : $f(t) = a + b\\,e^{-kt}$, avec $a = ${g.e5.a}$ et le $k$ trouvé à l\'énigme précédente (il est dans le carnet).`, `Au lancement ($t = 0$, instant de l\'enlèvement) : $f(0) = ${tex(g.e5.f0)}$.`, `À 8 h 00, le compteur valait $${tex(g.e5.f2)}$.`],
         find: '1) La valeur de $b$. 2) La durée $t$ écoulée entre l\'enlèvement et 8 h 00, en résolvant $f(t) = ' + tex(g.e5.f2) + '$. 3) L\'heure de l\'enlèvement.',
@@ -171,6 +204,7 @@ export const level1 = {
       id: '1.7', scene: 'salle', obj: 'plan', title: 'Le plan du sous-sol', notion: 'produit-scalaire', kind: 'measure',
       needs: ['regle', 'rapporteur'],
       story: () => '**Plan du sous-sol.** Dr B. a été emmené de A à B, puis vers C.\nLe code de la porte = **la distance AC**… mais les longueurs ont été effacées.',
+      postits: () => ['Échelle : <b>1 cm ↔ 2 m</b>', 'Mesurer $BA$, $BC$, $\\widehat{ABC}$', 'But : $AC$ en m (± 2 %)'],
       statement: () => sec({
         data: ['Le plan est à l\'échelle : <b>1 cm sur le plan représente 2 m en réalité</b>.', 'La règle 📏 mesure une longueur sur le plan (touchez deux points) ; le rapporteur 📐 mesure un angle (touchez trois points : un côté, le sommet, l\'autre côté).'],
         find: '1) Mesurer $BA$ et $BC$ sur le plan, et l\'angle $\\widehat{ABC}$. 2) Convertir les longueurs en mètres. 3) <b>Calculer</b> la distance réelle $AC$ (le triangle n\'est pas rectangle).',
@@ -190,6 +224,7 @@ export const level1 = {
     {
       id: '1.8', scene: 'salle', obj: 'porte', title: 'Le digicode', notion: 'logique', kind: 'pipes',
       story: () => 'Le **digicode** du sous-sol a été débranché.\nIl faut le **recâbler**.',
+      postits: () => ['Relier <b>IN</b> à <b>OUT</b>', 'Toucher = tourner d\'un quart de tour'],
       statement: () => sec({
         ctx: 'Chaque tuile est un morceau de câble. Touchez une tuile pour la faire tourner d\'un quart de tour.',
         find: 'Former un chemin continu qui relie l\'entrée <b>IN</b> (à gauche) à la sortie <b>OUT</b> (à droite).',
@@ -203,8 +238,9 @@ export const level1 = {
     {
       id: '1.9', scene: 'couloir', obj: 'carton', title: 'La boîte de l\'Approximateur', notion: 'derivation',
       story: () => 'Un carton et une note de l\'Approximateur :\n« J\'ai fait **la plus grande boîte possible**. Trouvez son volume, si vous savez **dériver**. Ha. »',
+      postits: (g) => [`Feuille : $${g.e9.a}$ cm × $${g.e9.b}$ cm`, 'Carrés de côté $x$ aux 4 coins', 'But : $x$ et $V_{\\max}$ (± 1 %)'],
       statement: (g) => sec({
-        data: [`Une feuille de carton rectangulaire de $${g.e9.a}$ cm sur $${g.e9.b}$ cm (la largeur ${g.e9.a} cm est votre distance $AC$ arrondie au cm).`, 'On découpe un carré de côté $x$ (en cm) à chacun des 4 coins, puis on relève les bords : on obtient une boîte sans couvercle de hauteur $x$.'],
+        data: [`Une feuille de carton rectangulaire de $${g.e9.a}$ cm sur $${g.e9.b}$ cm.`, 'On découpe un carré de côté $x$ (en cm) à chacun des <b>4 coins</b> (en rouge), puis on replie les bords le long des pointillés : on obtient une <b>boîte sans couvercle</b> de hauteur $x$.', boxDiagram(g.e9.a, g.e9.b)],
         find: '1) Exprimer le volume $V(x)$ de la boîte. 2) Trouver la valeur de $x$, entre 0 et ' + fmt(g.e9.a / 2, 1) + ' cm, qui rend ce volume maximal. 3) Calculer ce volume maximal.',
         form: 'Donnez $x$ (en cm) et le volume maximal (en cm³), à 1 % près.',
       }),
@@ -222,6 +258,7 @@ export const level1 = {
     {
       id: '1.10', scene: 'couloir', obj: 'terminal', title: 'Le journal du digicode', notion: 'regression',
       story: () => 'Le vieux terminal affiche **le journal du digicode**.\nAu feutre, Dr B. : « Prolongez la tendance jusqu\'à **x = 20**. »',
+      postits: (g) => [`$x$ : ${g.e10.xs.join(' ; ')}`, `$y$ : ${g.e10.ys.map((y) => fmt(y, 1)).join(' ; ')}`, 'But : $y$ pour $x = 20$ (± 1 %)'],
       statement: (g) => sec({
         data: [`Le journal donne 6 couples $(x\\,;\\,y)$ : <table class="data"><tr><th>$x$</th>${g.e10.xs.map((x) => `<td>${x}</td>`).join('')}</tr><tr><th>$y$</th>${g.e10.ys.map((y) => `<td>${fmt(y, 1)}</td>`).join('')}</tr></table>`, 'Les points sont presque alignés.'],
         find: '1) L\'équation $y = ax + b$ de la droite d\'ajustement par la méthode des moindres carrés (régression de $y$ en $x$). 2) La valeur de $y$ prévue par cette droite pour $x = 20$.',
@@ -239,6 +276,7 @@ export const level1 = {
     {
       id: '1.11', scene: 'couloir', obj: 'badges', title: 'Les trousseaux de badges', notion: 'probabilites',
       story: () => '**3 trousseaux de badges.** Le n° 3 est celui de **l\'Approximateur**.\nUn seul badge suffit pour ouvrir la dernière porte.',
+      postits: (g) => [`Badges : ${g.e11.n.join(' / ')}`, `Qui ouvrent : ${g.e11.o.join(' / ')}`, 'Chaque trousseau : proba 1/3', 'But : $P(T_3 \\mid \\text{ouvre})$'],
       statement: (g) => sec({
         data: [`<table class="data"><tr><th></th><th>T1</th><th>T2</th><th>T3</th></tr><tr><th>Nombre de badges</th>${g.e11.n.map((n) => `<td>${n}</td>`).join('')}</tr><tr><th>Dont badges qui ouvrent</th>${g.e11.o.map((n) => `<td>${n}</td>`).join('')}</tr></table>`, 'On choisit un trousseau au hasard (chacun avec la probabilité 1/3), puis un badge au hasard dans ce trousseau (tous ses badges ont la même chance d\'être tirés).', 'On constate que le badge tiré <b>ouvre</b> la porte.'],
         find: 'La probabilité que ce badge provienne du trousseau 3, sachant qu\'il ouvre la porte.',

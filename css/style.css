@@ -54,13 +54,13 @@ svg.path { position: absolute; left: 0; top: 0; width: 100%; pointer-events: non
 .etitle { flex: 1; min-width: 0; line-height: 1.15; }
 .etitle small { display: block; color: var(--sun); font-weight: 800; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 .etitle b { font-size: 16px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.escene { position: relative; height: 31vh; min-height: 170px; max-height: 300px; overflow: hidden; flex: 0 0 auto; }
+.escene { position: relative; height: 19vh; min-height: 110px; max-height: 220px; overflow: hidden; flex: 0 0 auto; }
 .escene svg.scene { width: 100%; height: 100%; display: block; }
 .escene .rb { cursor: pointer; }
 .bubble { position: absolute; left: 10px; right: 10px; bottom: 26px; display: flex; gap: 8px; align-items: flex-end; animation: up .3s ease; }
 .bubble .bav svg { width: 46px; height: 46px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
 .bubble .btx { background: #fff; color: var(--ink); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 4px 0 rgba(0,0,0,.15); max-height: 14vh; overflow: auto; }
-.ecard { flex: 1; overflow-y: auto; background: var(--card); border-radius: 24px 24px 0 0; margin-top: -18px; position: relative; z-index: 2; padding: 16px 14px calc(16px + var(--safe-b)); box-shadow: 0 -6px 18px rgba(0,0,0,.25); -webkit-overflow-scrolling: touch; }
+.ecard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border-radius: 24px 24px 0 0; margin-top: -18px; position: relative; z-index: 2; padding: 10px 12px calc(8px + var(--safe-b)); box-shadow: 0 -6px 18px rgba(0,0,0,.25); -webkit-overflow-scrolling: touch; }
 .ecard .chip { display: inline-block; font-size: 11px; font-weight: 800; background: #ece6ff; color: var(--violet); padding: 3px 10px; border-radius: 99px; }
 .goalstars { float: right; font-size: 13px; color: var(--muted); font-weight: 800; }
 .stmt { font-size: 15.5px; line-height: 1.5; margin: 8px 0; }
@@ -236,3 +236,39 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .cine.evil .cname { color: #ff4d4d; letter-spacing: .1em; text-transform: uppercase; }
 .cine.evil .ctext b { color: #ff4d4d; }
 .cine.evil .dnext { color: #ff8080; }
+/* Les formules en ligne ne se coupent jamais en deux */
+.stmt .katex, .hint .katex, .fiche .katex, .btx .katex { white-space: nowrap; }
+.stmt svg.schema { width: 100%; max-width: 460px; display: block; margin: 8px auto; background: #fff; border: 2px solid #eee6f8; border-radius: 14px; }
+
+/* Tiroirs de l'énigme : pas de défilement de page, la réponse reste en bas */
+.drawers { display: flex; gap: 6px; flex: none; }
+.drawers button { flex: 1; padding: 9px 4px; font-weight: 900; font-size: 13.5px; background: #ece6ff; color: var(--violet); border-radius: 14px 14px 6px 6px; box-shadow: 0 3px 0 #cfc3fb; }
+.drawers button.on { background: var(--violet); color: #fff; box-shadow: 0 3px 0 #3d2590; }
+.dpane { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 2px 6px; -webkit-overflow-scrolling: touch; border-bottom: 2px dashed #e6dcc8; }
+.story2 { display: flex; gap: 8px; align-items: flex-start; background: #f3ecff; border-radius: 14px; padding: 8px 10px; font-size: 14px; line-height: 1.4; margin-bottom: 6px; }
+.story2 .sav svg { width: 34px; height: 34px; }
+.story2 b { color: var(--violet); font-weight: 900; }
+.phelp { font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; font-weight: 600; }
+.postits { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.pi { position: relative; background: #fff3a8; padding: 12px 10px 10px; font-size: 14.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 6px 10px rgba(80, 60, 0, .18); transform: rotate(var(--r)); border-radius: 2px 2px 10px 2px; font-family: "Comic Sans MS", "Chalkboard SE", "Segoe Print", cursive; }
+.pi::before { content: ""; position: absolute; top: -8px; left: 50%; width: 46px; height: 16px; margin-left: -23px; background: rgba(255,255,255,.55); transform: rotate(-3deg); }
+.pi.mine { background: #c9f2ff; }
+.pi .pdel { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.08); font-size: 11px; }
+.padd { display: flex; gap: 8px; margin-top: 12px; }
+.padd input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 12px; border: 2px solid #e6dcc8; }
+.aidebtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.answer { flex: none; padding-top: 6px; }
+.answer.empty { display: none; }
+.answer .kp { margin-top: 0; }
+.answer .lcd { padding: 3px 10px 5px; flex-basis: 110px; }
+.answer .lcd .lv { font-size: 19px; min-height: 24px; }
+.answer .keys { gap: 5px; margin-top: 6px; }
+.answer .keys button { height: 42px; font-size: 19px; }
+.answer .fb { margin: 0 0 6px; padding: 6px 10px; font-size: 13px; }
+.answer .fb svg { width: 26px; height: 26px; flex-basis: 26px; }
+.hint.small { font-size: 12.5px; padding: 5px 8px; margin: 0 0 6px; }
+@media (max-height: 700px) { .escene { height: 14vh; min-height: 80px; } .answer .keys button { height: 38px; } }
+
+.kp.closed .keys { display: none; }
+.kpt { flex: 0 0 48px; border-radius: 14px; background: #ece6ff; color: var(--violet); font-size: 22px; box-shadow: 0 3px 0 #cfc3fb; }
+.lcd .lv i { font-size: 13px; font-family: inherit; }

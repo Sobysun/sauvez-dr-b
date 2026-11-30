@@ -159,29 +159,50 @@ function onNode(id) {
 
 // ---------- Environnement d'une énigme ----------
 function openEnv(p) {
-  sfx('open'); if ($('env').hidden) history.pushState({ e: 1 }, ''); show('env');
+  sfx('open'); if ($('env').hidden && !openEnv.noPush) history.pushState({ e: 1 }, ''); openEnv.noPush = false; show('env');
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
   $('eCalc').hidden = false; curPad = null;
-  $('eScene').innerHTML = sceneSVG(p.scene, p.obj) + `<div class="bubble"><div class="bav">${AV[p.storyWho || 'sigma']}</div><div class="btx">${math(rich(val(p.story, G)))}</div></div>`;
-  const done = !!S.solved[p.id], hintsSeen = S.hints[p.id] || 0, card = $('eCard');
-  card.innerHTML = `<span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
-    <div class="stmt">${math(val(p.statement, G))}</div><div id="pw"></div><div id="kpw"></div><div id="fb"></div>
-    <div class="tools2"><button class="pill" id="ph">💡 Indice ${hintsSeen}/3</button><button class="pill" id="pc">🧮 Calculatrice</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">✏️ Notes</button>' : ''}</div>
-    <div id="hs"></div>`;
-  card.scrollTop = 0;
+  $('eScene').innerHTML = sceneSVG(p.scene, p.obj);
+  const done = !!S.solved[p.id], card = $('eCard');
+  const notes = (S.postits && S.postits[p.id]) || [];
+  card.innerHTML = `
+    <div class="drawers"><button data-d="enigme" class="on">📜 Énigme</button><button data-d="postit">🗒️ Post-it</button><button data-d="aide">💡 Aide</button></div>
+    <div class="dpane" id="dp-enigme">
+      <div class="story2"><span class="sav">${AV[p.storyWho || 'sigma']}</span><span>${math(rich(val(p.story, G)))}</span></div>
+      <span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
+      <div class="stmt">${math(val(p.statement, G))}</div><div id="pw"></div>
+    </div>
+    <div class="dpane" id="dp-postit" hidden>
+      <p class="phelp">L'essentiel pour résoudre, sans chercher dans l'énoncé.</p>
+      <div class="postits">${(p.postits ? p.postits(G) : []).map((t, k) => `<div class="pi" style="--r:${(k % 3 - 1) * 1.6}deg">${math(t)}</div>`).join('')}
+      ${notes.map((t, k) => `<div class="pi mine" style="--r:${(k % 2 ? 1 : -1) * 1.4}deg">${esc(t)}<button class="pdel" data-k="${k}" aria-label="Retirer">✕</button></div>`).join('')}</div>
+      ${S.tools.includes('crayon') ? '<div class="padd"><input id="pinput" maxlength="80" placeholder="Écrire mon post-it… (ex. Δ = 49)"><button class="btn" id="padd">Coller ✏️</button></div>' : ''}
+    </div>
+    <div class="dpane" id="dp-aide" hidden>
+      <div class="aidebtns"><button class="pill" id="ph">💡 Indice ${S.hints[p.id] || 0}/3</button><button class="pill" id="pc">🧮 Calculatrice</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">📓 Carnet</button>' : ''}</div>
+      <p class="phelp">Un indice coûte une étoile. La fiche et la calculatrice sont gratuites.</p>
+      <div id="hs"></div>
+    </div>
+    <div class="answer"><div id="fb"></div><div id="kpw"></div></div>`;
+  const panes = ['enigme', 'postit', 'aide'];
+  const open = (d) => { panes.forEach((x) => ($('dp-' + x).hidden = x !== d)); card.querySelectorAll('.drawers button').forEach((b) => b.classList.toggle('on', b.dataset.d === d)); sfx('tap'); };
+  card.querySelectorAll('.drawers button').forEach((b) => (b.onclick = () => open(b.dataset.d)));
   const hs = $('hs');
-  for (let i = 0; i < hintsSeen; i++) hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[i], G)))}</div>`);
+  for (let i = 0; i < (S.hints[p.id] || 0); i++) hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[i], G)))}</div>`);
   $('ph').onclick = () => {
     const n = S.hints[p.id] || 0; if (n >= 3) { toast('Plus d\'indice : ouvrez la fiche.'); return; }
     if (!S.solved[p.id]) { S.hints[p.id] = n + 1; persist(); }
     sfx('tap'); $('ph').textContent = `💡 Indice ${n + 1}/3`;
     hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[n], G)))}</div>`);
-    hs.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
   $('pl').onclick = () => openFiche(p.notion);
   $('pc').onclick = openCalc;
   if ($('pn')) $('pn').onclick = openCarnet;
+  const addNote = () => { const v = $('pinput').value.trim(); if (!v) return; S.postits = S.postits || {}; (S.postits[p.id] = S.postits[p.id] || []).push(v); persist(); sfx('tool'); reopen('postit'); };
+  if ($('padd')) { $('padd').onclick = addNote; $('pinput').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') addNote(); }; }
+  card.querySelectorAll('.pdel').forEach((b) => (b.onclick = () => { S.postits[p.id].splice(+b.dataset.k, 1); persist(); reopen('postit'); }));
+  const reopen = (d) => { const keep = curPad; openEnvSame(p, d); void keep; };
   $('eBack').onclick = () => { sfx('tap'); if (history.state && history.state.e) history.back(); else renderMap(); };
   const submit = (v) => checkAnswer(p, v);
   if (p.kind === 'measure') $('pw').appendChild(measureWidget(G, S.tools).el);
@@ -190,8 +211,14 @@ function openEnv(p) {
     $('eScene').querySelectorAll('.rb').forEach((r) => (r.onclick = () => submit({ pick: +r.dataset.i })));
   }
   if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true })).el);
-  if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); }
-  if (done) $('fb').innerHTML = '<div class="hint">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
+  if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); card.querySelectorAll('.dpane, .drawers').forEach((d) => d.addEventListener('click', () => curPad && curPad.collapse())); } else card.querySelector('.answer').classList.add('empty');
+  if (done) $('fb').innerHTML = '<div class="hint small">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
+}
+// Réaffiche la même énigme sur un tiroir donné, sans toucher à l'historique.
+function openEnvSame(p, d) {
+  const st = history.state; openEnv.noPush = true;
+  openEnv(p); if (d) document.querySelector(`.drawers [data-d="${d}"]`).click();
+  void st;
 }
 
 function checkAnswer(p, values) {
@@ -247,9 +274,11 @@ function closeModal(cb, fromPop = false) {
   if ($('modal').hidden) return;
   $('modal').hidden = true; $('mcontent').innerHTML = '';
   const c = cb || modalCb; modalCb = null; if (c) c();
-  if (!fromPop && history.state && history.state.m) history.back();
+  if (!fromPop && history.state && history.state.m) { ignorePop = true; history.back(); }
 }
+let ignorePop = false;
 window.addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
   if (!$('modal').hidden) { closeModal(null, true); return; }
   if (!$('env').hidden) { renderMap(); }
 });
