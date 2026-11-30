@@ -508,7 +508,7 @@ function startScreen() {
     $('sCont').onclick = () => launch(save);
     $('sNew').onclick = async () => { if (await ask('Une partie existe déjà sur cet appareil. L\'effacer pour recommencer ?', 'Effacer')) { Store.wipe(); startScreen(); } };
   } else {
-    body.innerHTML = `<form id="sf">${iosWarn}<label>Prénom et nom<input name="name" required autocomplete="name" maxlength="60"></label>
+    body.innerHTML = `<form id="sf">${iosWarn}<label>Prénom et nom<input name="name" required autocomplete="off" maxlength="60"></label>
       <label>Numéro étudiant<input name="id" required inputmode="numeric" autocomplete="off" maxlength="20"></label>
       <div class="err" id="serr"></div><button class="bigbtn">C'est parti !</button><button type="button" class="bigbtn ghost" id="sRest">Restaurer avec un code</button>
       <p class="small">Votre numéro sert à générer vos données personnelles et votre certificat. Rien n'est envoyé : tout reste sur cet appareil.</p></form>`;

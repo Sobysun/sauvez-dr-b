@@ -1,7 +1,9 @@
 // Sauvegarde locale + code de sauvegarde transférable.
 import { hash53 } from './rng.js';
 
-const KEY = 'sauvez-dr-b/save';
+const KEY = 'sauvez-dr-b/save-2026-11-30';
+// Réinitialisation générale du 30/11/2026 : les anciennes parties de test sont effacées.
+try { Object.keys(localStorage).filter((k) => k.startsWith('sauvez-dr-b/save') && k !== KEY).forEach((k) => localStorage.removeItem(k)); } catch {}
 export const GAME_VERSION = '1.0.0';
 
 export function newState(name, id) {
