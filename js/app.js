@@ -424,7 +424,9 @@ async function launch(state) {
   renderMap();
 }
 $('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && !$('map').hidden) renderMap(false); }, 200); });
+// Sur téléphone, la barre d'adresse qui apparaît/disparaît déclenche des « resize » en hauteur :
+// on ne redessine la carte que si la largeur change vraiment (sinon tout clignote).
+let rz, lastW = window.innerWidth; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) < 2) return; lastW = window.innerWidth; if (S && !$('map').hidden) renderMap(false); }, 200); });
 if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
   const hadCtrl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
