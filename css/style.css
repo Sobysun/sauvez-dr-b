@@ -290,3 +290,8 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .mgrid.ok .mcell, .lgrid.ok .lamp { border-color: var(--mint); background: #dff7ee; }
 .lamp { aspect-ratio: 1; border-radius: 50%; background: #3c4653; box-shadow: inset 0 3px 6px rgba(0,0,0,.5); }
 .lamp.on { background: radial-gradient(circle at 40% 35%, #fff3a8, #ffc93c 60%, #e09b00); box-shadow: 0 0 16px #ffc93c; }
+
+/* Hors de l'appli : énigme masquée (vignette du sélecteur d'applis) */
+body.veil #env, body.veil #modal, body.veil #win { filter: blur(24px); }
+#env, #win, #modal .calc { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#env input, #env textarea { -webkit-user-select: text; user-select: text; }

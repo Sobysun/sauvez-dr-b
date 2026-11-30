@@ -44,7 +44,7 @@ function math(html) {
 let S = null, L = null, G = null;
 const persist = () => { if (S) Store.save(S); };
 function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
-const show = (id) => ['map', 'env'].forEach((s) => ($(s).hidden = s !== id));
+const show = (id) => { ['map', 'env'].forEach((s) => ($(s).hidden = s !== id)); if (id !== 'env' && typeof keepAwake === 'function') keepAwake(false); };
 
 // ---------- Étoiles ----------
 function starsFor(id) {
@@ -217,7 +217,7 @@ function openEnv(p) {
     }
     persist();
   }
-  openEnv.same = false;
+  openEnv.same = false; curPuzzle = p; keepAwake(true);
   sfx('open'); if ($('env').hidden && !openEnv.noPush) history.pushState({ e: 1 }, ''); openEnv.noPush = false; show('env');
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
@@ -368,6 +368,37 @@ function openFiche(k, back) {
   if (back) $('fb2').onclick = () => back();
 }
 let curPad = null;
+let curPuzzle = null;
+
+// ---------- Anti-triche : quitter l'appli pendant une énigme = nouvelles valeurs ----------
+// (Une page web ne peut pas bloquer les captures d'écran ; on masque l'énigme hors de l'appli
+// et on la relance avec d'autres valeurs au retour.)
+const inPuzzle = () => curPuzzle && !$('env').hidden && $('win').hidden && !S.solved[curPuzzle.id];
+let wakeLock = null;
+async function keepAwake(on) { // l'écran ne s'éteint pas pendant qu'on réfléchit
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    document.body.classList.add('veil');
+    if (inPuzzle()) { S.left = curPuzzle.id; persist(); }
+    return;
+  }
+  document.body.classList.remove('veil');
+  if (S.left) {
+    const p = ALL.find((q) => q.id === S.left); S.left = null; persist();
+    if (p && !S.solved[p.id] && !$('env').hidden) {
+      document.querySelectorAll('.toolbub').forEach((b) => b.remove());
+      if (!$('modal').hidden) closeModal();
+      openEnv.noPush = true; openEnv(p);
+      toast('Vous avez quitté l\'énigme : nouvelles valeurs !', 3500); sfx('wrong');
+    }
+  }
+  if (!$('env').hidden) keepAwake(true);
+});
 function openCalc() {
   const keys = ['7', '8', '9', '÷', '(', '4', '5', '6', '×', ')', '1', '2', '3', '−', '^', '0', ',', 'π', '+', '√(', 'ln(', 'exp(', 'sin(', 'cos(', 'tan(', 'ans', 'e', 'C', '⌫', '='];
   openModal(`<h2>🧮 SIGMA</h2><div class="calc"><div class="cscreen"><div class="hist" id="ch"></div><div id="cr">0</div></div>
