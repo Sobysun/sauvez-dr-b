@@ -15,6 +15,7 @@ Escape game mathématique pour étudiants d'IUT : Dr B. a été enlevé par l'Ap
 | `js/levels/` | Données, textes et générateurs de chaque niveau ; bibliothèque des notions |
 | `js/puzzles/` | Énigmes interactives (menteurs, circuit, plan mesurable) |
 | `js/engine/` | Aléatoire déterministe, nombres, sauvegarde, calculatrice SIGMA, répliques |
+| `js/config.js` | **TEST_MODE** : mettre `false` avant de diffuser aux étudiants |
 | `tests/` | `node tests/level1.test.mjs 4000` vérifie des milliers de tirages |
 | `tools/build-sw.mjs` | Régénère `sw.js` (cache hors ligne) avant chaque publication |
 

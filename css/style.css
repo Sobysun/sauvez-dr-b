@@ -272,3 +272,4 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .kp.closed .keys { display: none; }
 .kpt { flex: 0 0 48px; border-radius: 14px; background: #ece6ff; color: var(--violet); font-size: 22px; box-shadow: 0 3px 0 #cfc3fb; }
 .lcd .lv i { font-size: 13px; font-family: inherit; }
+.testskip { margin-top: 10px; width: 100%; }

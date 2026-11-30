@@ -11,6 +11,7 @@ import { keypad } from './engine/keypad.js';
 import { sfx, setSound } from './engine/sound.js';
 import { sceneSVG, WORLDS, CINE } from './art.js';
 import { measureWidget, liarsWidget, pipesWidget } from './puzzles/widgets.js';
+import { TEST_MODE } from './config.js';
 
 const LEVELS = { 1: level1 };
 const $ = (id) => document.getElementById(id);
@@ -97,7 +98,7 @@ function mapNodes() {
 function currentId() { const p = L.puzzles.find((q) => !S.solved[q.id]); return p ? p.id : 'boss1'; }
 function renderMap(scrollToCurrent = true) {
   show('map'); curPad = null;
-  $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name;
+  $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name + (TEST_MODE ? ' · MODE TEST' : '');
   $('mapStars').textContent = `★ ${totalStars()} / ${L.puzzles.length * 3}`;
   const nodes = mapNodes(); const inner = $('mapInner');
   const W = Math.min(window.innerWidth, 520);
@@ -212,6 +213,7 @@ function openEnv(p) {
   }
   if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true })).el);
   if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); card.querySelectorAll('.dpane, .drawers').forEach((d) => d.addEventListener('click', () => curPad && curPad.collapse())); } else card.querySelector('.answer').classList.add('empty');
+  if (TEST_MODE && !p.inputs) { const b = document.createElement('button'); b.className = 'btn warn testskip'; b.textContent = '⏭ Passer (mode test)'; b.onclick = () => submit({ testSkip: true }); $('pw').appendChild(b); }
   if (done) $('fb').innerHTML = '<div class="hint small">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
 }
 // Réaffiche la même énigme sur un tiroir donné, sans toucher à l'historique.
@@ -222,7 +224,8 @@ function openEnvSame(p, d) {
 }
 
 function checkAnswer(p, values) {
-  if (p.check(values, G)) {
+  const testPass = TEST_MODE && (values.testSkip || (p.inputs && p.inputs.every((f) => String(values[f.key] || '').replace(/\s/g, '') === '0')));
+  if (testPass || p.check(values, G)) {
     const first = !S.solved[p.id];
     if (first) {
       S.solved[p.id] = true; S.errorsAtSolve = S.errorsAtSolve || {}; S.errorsAtSolve[p.id] = S.errors[p.id] || 0;
