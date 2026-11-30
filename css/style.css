@@ -44,7 +44,6 @@ svg.path { position: absolute; left: 0; top: 0; width: 100%; pointer-events: non
 .tools { position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); z-index: 4; display: flex; gap: 6px; background: rgba(43,29,79,.85); padding: 6px; border-radius: 18px; }
 .tools:empty { display: none; }
 .tools button { width: 44px; height: 44px; background: rgba(255,255,255,.12); font-size: 22px; }
-.tools button.new { animation: pop .8s ease 3; }
 @keyframes pop { 50% { transform: scale(1.3); background: var(--sun); } }
 
 /* ---------- Environnement ---------- */
@@ -273,3 +272,14 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 .kpt { flex: 0 0 48px; border-radius: 14px; background: #ece6ff; color: var(--violet); font-size: 22px; box-shadow: 0 3px 0 #cfc3fb; }
 .lcd .lv i { font-size: 13px; font-family: inherit; }
 .testskip { margin-top: 10px; width: 100%; }
+
+/* Bulle d'explication des outils */
+.toolbub { position: fixed; inset: 0; z-index: 62; background: rgba(30, 14, 70, .55); display: flex; align-items: flex-end; justify-content: center; padding: 14px 12px calc(76px + var(--safe-b)); }
+.tbox { position: relative; background: #fff; width: 100%; max-width: 420px; border-radius: 22px; padding: 14px 16px; box-shadow: 0 6px 0 rgba(0,0,0,.2); animation: up .25s ease; }
+.tbox::after { content: ""; position: absolute; bottom: -12px; left: 50%; margin-left: -12px; border: 12px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.tnew { display: inline-block; background: var(--sun); color: var(--ink); font-weight: 900; font-size: 12px; padding: 3px 10px; border-radius: 99px; margin-bottom: 6px; }
+.thead { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.thead .tic { font-size: 32px; }
+.tbox p { margin: 8px 0; font-size: 14.5px; line-height: 1.45; }
+.tbox p b { color: var(--violet); font-weight: 900; }
+.tl { display: block; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); }

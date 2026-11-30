@@ -134,6 +134,7 @@ function renderMap(scrollToCurrent = true) {
   inner.style.height = `${H}px`; inner.innerHTML = html;
   inner.querySelectorAll('.node').forEach((b) => (b.onclick = () => onNode(b.dataset.id)));
   renderTools();
+  if (!introduceNewTools.busy && S.tools.some((t) => !(S.toolSeen || []).includes(t))) { introduceNewTools.busy = true; setTimeout(() => introduceNewTools().then(() => (introduceNewTools.busy = false)), 500); }
   if (scrollToCurrent) {
     const cur = inner.querySelector('.node.cur') || inner.querySelector('.node.boss');
     const sc = $('mapScroll');
@@ -142,10 +143,27 @@ function renderMap(scrollToCurrent = true) {
 }
 function renderTools() {
   const tb = $('tools'); tb.innerHTML = '';
-  S.tools.forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; if (renderTools.fresh === t) b.classList.add('new'); b.onclick = () => (t === 'sigma' ? openCalc() : toast(`${TOOLS[t].name} : ${TOOLS[t].desc}`, 3500)); tb.appendChild(b); });
-  renderTools.fresh = null;
+  S.tools.forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; b.onclick = () => toolBubble(t); tb.appendChild(b); });
 }
-function giveTool(t) { if (!S.tools.includes(t)) { S.tools.push(t); renderTools.fresh = t; } }
+// Bulle d'explication d'un outil (à la première obtention, puis à chaque toucher)
+function toolBubble(t, isNew = false) {
+  return new Promise((resolve) => {
+    const T = TOOLS[t]; const ov = document.createElement('div'); ov.className = 'toolbub';
+    ov.innerHTML = `<div class="tbox">${isNew ? '<div class="tnew">Nouvel outil !</div>' : ''}<div class="thead"><span class="tic">${T.icon}</span><b>${esc(T.name)}</b></div>
+      <p><span class="tl">À quoi ça sert</span>${rich(T.use)}</p><p><span class="tl">Quand l'utiliser</span>${rich(T.when)}</p>
+      <div class="actions">${t === 'sigma' ? '<button class="btn alt" id="tcalc">Ouvrir la calculatrice</button>' : t === 'crayon' ? '<button class="btn alt" id="tnote">Ouvrir le carnet</button>' : ''}<button class="btn" id="tok">Compris</button></div></div>`;
+    document.body.appendChild(ov); sfx(isNew ? 'tool' : 'tap');
+    const close = () => { ov.remove(); resolve(); };
+    ov.querySelector('#tok').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
+    if (ov.querySelector('#tcalc')) ov.querySelector('#tcalc').onclick = () => { close(); openCalc(); };
+    if (ov.querySelector('#tnote')) ov.querySelector('#tnote').onclick = () => { close(); openCarnet(); };
+  });
+}
+async function introduceNewTools() {
+  S.toolSeen = S.toolSeen || [];
+  for (const t of S.tools) if (!S.toolSeen.includes(t)) { await toolBubble(t, true); S.toolSeen.push(t); persist(); }
+}
+function giveTool(t) { if (!S.tools.includes(t)) S.tools.push(t); }
 
 function onNode(id) {
   sfx('tap');
@@ -404,7 +422,6 @@ async function launch(state) {
     S.seen.intro1 = true; persist();
   }
   renderMap();
-  if (!S.seen.tools1) { S.seen.tools1 = true; persist(); toast('✏️ Crayon et 🧮 SIGMA ajoutés. Touchez la case 1 pour commencer !', 4500); }
 }
 $('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && !$('map').hidden) renderMap(false); }, 200); });
