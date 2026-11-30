@@ -12,17 +12,19 @@ Escape game mathématique pour étudiants d'IUT : Dr B. a été enlevé par l'Ap
 | --- | --- |
 | `js/app.js` | Boucle de jeu, interface, sauvegarde, certificat |
 | `js/art.js` | Illustrations SVG des décors et des mondes |
-| `js/levels/` | Données, textes et générateurs de chaque niveau ; bibliothèque des notions |
-| `js/puzzles/` | Énigmes interactives (menteurs, circuit, plan mesurable) |
+| `js/levels/` | Six mondes (`level1.js` … `level6.js`) : générateurs chaînés, énoncés, indices ; bibliothèque des notions |
+| `js/puzzles/` | Énigmes interactives (menteurs, circuit, plan mesurable, carré magique, lampes) |
 | `js/engine/` | Aléatoire déterministe, nombres, sauvegarde, calculatrice SIGMA, répliques |
 | `js/config.js` | **TEST_MODE** : mettre `false` avant de diffuser aux étudiants |
-| `tests/` | `node tests/level1.test.mjs 4000` vérifie des milliers de tirages |
+| `tests/` | `node tests/level1.test.mjs` et `node tests/worlds.test.mjs` vérifient des milliers de tirages |
 | `tools/build-sw.mjs` | Régénère `sw.js` (cache hors ligne) avant chaque publication |
 
 ## Règles de maintenance
 
 - Un générateur publié (`L1v1`…) ne doit **jamais** être modifié : les données des étudiants et les certificats en dépendent. Pour corriger, créer une nouvelle version.
-- Après toute modification : `node tests/level1.test.mjs` puis `node tools/build-sw.mjs`.
+- Chaque monde utilise les clés du monde précédent (K1…K4, L1, L2, M1, M2, N1, N2, P1).
+- Certificat : un par monde, code = empreinte du n° étudiant, du monde, des indices et des étoiles.
+- Après toute modification : `node tests/level1.test.mjs`, `node tests/worlds.test.mjs`, puis `node tools/build-sw.mjs`.
 
 ## Licences
 

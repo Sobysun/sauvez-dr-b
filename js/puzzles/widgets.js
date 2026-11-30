@@ -62,20 +62,20 @@ export function measureWidget(g, tools, onLog) {
 }
 
 // ---------- Interrogatoire ----------
-export function liarsWidget(g, onPick) {
+export function liarsWidget(g, onPick, data = g.e4, names = ROBOTS, word = 'le complice') {
   const wrap = document.createElement('div'); wrap.className = 'liars';
   const colors = ['#e76f51', '#e9c46a', '#8ab17d', '#9b8ec4'];
-  g.e4.stmts.forEach((s, i) => {
+  data.stmts.forEach((s, i) => {
     const b = document.createElement('button'); b.className = 'robotcard'; b.style.setProperty('--c', colors[i]);
-    b.innerHTML = `<span class="rface">◉◉</span><b>${ROBOTS[i]}</b><span>« ${sayText(s, i)} »</span>`;
+    b.innerHTML = `<span class="rface">◉◉</span><b>${names[i]}</b><span>« ${sayText(s, i, names).replace(/([Ll])e complice/g, (m, l) => (l === 'L' ? word[0].toUpperCase() + word.slice(1) : word)).replace(/complices/g, word.replace(/^le |^la /, '') + 's')} »</span>`;
     b.onclick = () => onPick(i); wrap.appendChild(b);
   });
   return { el: wrap };
 }
 
 // ---------- Circuit ----------
-export function pipesWidget(g, onSolved) {
-  const { W, H, r0, r1 } = g.e8; const tiles = g.e8.tiles.map((r) => r.slice());
+export function pipesWidget(g, onSolved, data = g.e8) {
+  const { W, H, r0, r1 } = data; const tiles = data.tiles.map((r) => r.slice());
   const wrap = document.createElement('div'); wrap.className = 'pipes';
   const svg = el('svg', { viewBox: `-1 0 ${W + 2} ${H}`, class: 'pipesvg' });
   el('rect', { x: -1, y: r0 + 0.35, width: 1, height: 0.3, class: 'io' }, svg); el('rect', { x: W, y: r1 + 0.35, width: 1, height: 0.3, class: 'io' }, svg);
@@ -103,4 +103,32 @@ export function pipesWidget(g, onSolved) {
   };
   draw(); wrap.appendChild(svg);
   return { el: wrap };
+}
+
+// ---------- Carré magique : toucher une case pour faire défiler les nombres ----------
+export function magicWidget(data, onSolved) {
+  const { grid, given, nums, sum } = data; const cur = grid.map((v, i) => (given[i] ? v : null));
+  const wrap = document.createElement('div'); wrap.className = 'magic';
+  const g = document.createElement('div'); g.className = 'mgrid'; wrap.appendChild(g);
+  const info = document.createElement('p'); info.className = 'mhint'; wrap.appendChild(info);
+  const ok = () => { if (cur.some((v) => v == null)) return false; const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]; return new Set(cur).size === 9 && L.every((l) => l.reduce((a, i) => a + cur[i], 0) === sum); };
+  const draw = () => {
+    g.innerHTML = '';
+    cur.forEach((v, i) => { const b = document.createElement('button'); b.className = 'mcell' + (given[i] ? ' given' : ''); b.textContent = v ?? ''; if (!given[i]) b.onclick = () => { const free = nums; const k = v == null ? 0 : (free.indexOf(v) + 1); cur[i] = k >= free.length ? null : free[k]; draw(); }; g.appendChild(b); });
+    info.textContent = `Toucher une case vide pour faire défiler : ${nums.join(', ')}. Chaque ligne, colonne et diagonale doit valoir ${sum}.`;
+    if (ok()) { g.classList.add('ok'); setTimeout(onSolved, 500); }
+  };
+  draw(); return { el: wrap };
+}
+
+// ---------- Interrupteurs (« lights out ») ----------
+export function lightsWidget(data, onSolved) {
+  const n = data.n; const st = data.start.slice(); let done = false;
+  const wrap = document.createElement('div'); wrap.className = 'lights';
+  const g = document.createElement('div'); g.className = 'lgrid'; g.style.gridTemplateColumns = `repeat(${n}, 1fr)`; wrap.appendChild(g);
+  const draw = () => {
+    g.innerHTML = '';
+    st.forEach((v, i) => { const b = document.createElement('button'); b.className = 'lamp' + (v ? ' on' : ''); b.onclick = () => { if (done) return; const r = Math.floor(i / n), c = i % n; [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < n && cc >= 0 && cc < n) st[rr * n + cc] ^= 1; }); draw(); if (st.every((x) => !x)) { done = true; g.classList.add('ok'); setTimeout(onSolved, 500); } }; g.appendChild(b); });
+  };
+  draw(); return { el: wrap };
 }

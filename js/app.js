@@ -1,6 +1,10 @@
 // Sauvez Dr B. ! — carte de progression façon « saga », environnements 2D, sauvegarde.
 import { level1 } from './levels/level1.js';
-import { L1_IDS } from './levels/level1-gen.js';
+import { level2 } from './levels/level2.js';
+import { level3 } from './levels/level3.js';
+import { level4 } from './levels/level4.js';
+import { level5 } from './levels/level5.js';
+import { level6 } from './levels/level6.js';
 import { LIBRARY } from './levels/library.js';
 import * as Store from './engine/state.js';
 import { codeFrom, normId, ALPHA } from './engine/rng.js';
@@ -10,11 +14,22 @@ import { evaluate } from './engine/calc.js';
 import { fmt } from './engine/num.js';
 import { keypad } from './engine/keypad.js';
 import { sfx, setSound } from './engine/sound.js';
-import { sceneSVG, WORLDS, CINE } from './art.js';
-import { measureWidget, liarsWidget, pipesWidget } from './puzzles/widgets.js';
+import { sceneSVG, sceneText, WORLDS, CINE } from './art.js';
+import { measureWidget, liarsWidget, pipesWidget, magicWidget, lightsWidget } from './puzzles/widgets.js';
 import { TEST_MODE } from './config.js';
 
-const LEVELS = { 1: level1 };
+level1.keys = (g) => ({ K1: g.K1, K2: g.K2, K3: g.K3, K4: g.K4 });
+const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6 };
+const NW = 6;
+const ALL = Object.values(LEVELS).flatMap((l) => l.puzzles);
+const worldOf = (pid) => +String(pid).split('.')[0];
+const WBG = { 1: 'salle', 2: 'archives', 3: 'horloges', 4: 'collines', 5: 'tour', 6: 'coeur' };
+// Valeurs d'un monde : la chaîne part du monde 1, avec les essais « officiels » de la partie.
+function genWorld(n, att = S.att) {
+  let prev = {};
+  for (let k = 1; k < n; k++) prev = LEVELS[k].keys(LEVELS[k].gen(S.id, S.att, prev), prev);
+  return LEVELS[n].gen(S.id, att, prev);
+}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = (x, g) => (typeof x === 'function' ? x(g) : x);
@@ -37,7 +52,9 @@ function starsFor(id) {
   const h = S.hints[id] || 0, e = (S.errorsAtSolve && S.errorsAtSolve[id]) ?? S.errors[id] ?? 0;
   return h === 0 && e <= 1 ? 3 : h <= 1 && e <= 3 ? 2 : 1;
 }
-const totalStars = () => L.puzzles.reduce((a, p) => a + starsFor(p.id), 0);
+const totalStars = () => ALL.reduce((a, p) => a + starsFor(p.id), 0);
+const worldStars = (n) => LEVELS[n].puzzles.reduce((a, p) => a + starsFor(p.id), 0);
+const worldHints = (n) => LEVELS[n].puzzles.reduce((a, p) => a + (S.hints[p.id] || 0), 0);
 
 // ---------- Dialogues ----------
 function say(lines, bgArt) {
@@ -91,21 +108,24 @@ function cinematic(shots) {
 // ---------- Carte ----------
 const NODE_GAP = 108;
 function mapNodes() {
-  const nodes = L.puzzles.map((p, i) => ({ world: 1, id: p.id, label: i + 1, p }));
-  nodes.push({ world: 1, id: 'boss1', label: '★', boss: true });
-  for (let w = 2; w <= 6; w++) for (let k = 0; k < 4; k++) nodes.push({ world: w, id: `w${w}.${k}`, label: '', locked: true, soon: true });
+  const nodes = [];
+  for (let w = 1; w <= NW; w++) { LEVELS[w].puzzles.forEach((p, i) => nodes.push({ world: w, id: p.id, label: i + 1, p })); nodes.push({ world: w, id: 'boss' + w, label: '★', boss: true }); }
   return nodes;
 }
-function currentId() { const p = L.puzzles.find((q) => !S.solved[q.id]); return p ? p.id : 'boss1'; }
+function currentId() {
+  for (let w = 1; w <= NW; w++) { const p = LEVELS[w].puzzles.find((q) => !S.solved[q.id]); if (p) return p.id; if (!S.completed.includes(w)) return 'boss' + w; }
+  return null;
+}
+const curWorld = () => { const c = currentId(); return c ? (c.startsWith('boss') ? +c.slice(4) : worldOf(c)) : NW; };
 function renderMap(scrollToCurrent = true) {
-  show('map'); curPad = null; G = L.gen(S.id, S.att); // retour aux valeurs « officielles » de la partie
+  show('map'); curPad = null; L = LEVELS[curWorld()]; G = genWorld(L.n); // retour aux valeurs « officielles » de la partie
   $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name + (TEST_MODE ? ' · MODE TEST' : '');
-  $('mapStars').textContent = `★ ${totalStars()} / ${L.puzzles.length * 3}`;
+  $('mapStars').textContent = `★ ${totalStars()} / ${ALL.length * 3}`;
   const nodes = mapNodes(); const inner = $('mapInner');
   const W = Math.min(window.innerWidth, 520);
-  const worldsY = {}; let y = 150; const pos = []; let curWorld = 0;
+  const worldsY = {}; let y = 150; const pos = []; let cw = 0;
   nodes.forEach((n, i) => {
-    if (n.world !== curWorld) { y += curWorld ? 160 : 40; worldsY[n.world] = { start: y - 90 }; curWorld = n.world; }
+    if (n.world !== cw) { y += cw ? 160 : 40; worldsY[n.world] = { start: y - 90 }; cw = n.world; }
     pos.push({ x: W / 2 + Math.sin(i * 0.95) * (W * 0.27), y }); y += NODE_GAP; worldsY[n.world].end = y;
   });
   const H = y + 120, flip = (yy) => H - yy;
@@ -115,22 +135,21 @@ function renderMap(scrollToCurrent = true) {
     const top = flip(r.end + 50), bottom = flip(r.start - 40);
     html += `<div class="world" style="top:${top}px;height:${bottom - top}px;background:linear-gradient(${w.c2},${w.c1})"></div>`;
     html += `<div class="wbanner" style="top:${bottom - 70}px"><small>Monde ${w.n}</small>${esc(w.name)}</div>`;
-    if (w.n > 1) html += `<div class="wsoon" style="top:${(top + bottom) / 2 - 16}px">🔒 Bientôt</div>`;
     for (let k = 0; k < 3; k++) html += `<div class="deco" style="left:${k % 2 ? 6 : 80}%;top:${top + 70 + k * ((bottom - top - 160) / 3)}px">${w.deco}</div>`;
   });
   const pts = pos.map((p) => `${p.x.toFixed(1)},${flip(p.y)}`).join(' ');
   html += `<svg class="path" viewBox="0 0 ${W} ${H}" style="height:${H}px"><polyline points="${pts}" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 6)"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/></svg>`;
-  const curId = currentId(), lvlDone = S.completed.includes(1);
+  const curId = currentId();
   nodes.forEach((n, i) => {
     const x = pos[i].x, yy = flip(pos[i].y);
-    const solved = (n.p && S.solved[n.id]) || (n.boss && lvlDone);
+    const solved = (n.p && S.solved[n.id]) || (n.boss && S.completed.includes(n.world));
     const unlocked = !n.locked && (solved || n.id === curId);
-    let cls = 'node' + (n.boss ? ' boss' : '') + (solved ? ' done' : unlocked ? '' : ' locked') + (n.id === curId && !lvlDone ? ' cur' : '');
-    const label = unlocked || solved ? n.label : n.soon ? '' : '🔒';
+    let cls = 'node' + (n.boss ? ' boss' : '') + (solved ? ' done' : unlocked ? '' : ' locked') + (n.id === curId ? ' cur' : '');
+    const label = unlocked || solved ? n.label : '🔒';
     const st = n.p && solved ? `<span class="stars">${'⭐'.repeat(starsFor(n.id))}${'☆'.repeat(3 - starsFor(n.id))}</span>` : '';
-    const tag = n.id === curId && !lvlDone ? `<span class="tag">${esc(n.p ? n.p.title : 'Dernière porte')}</span>` : '';
+    const tag = n.id === curId ? `<span class="tag">${esc(n.p ? n.p.title : 'Dernière porte')}</span>` : '';
     html += `<button class="${cls}" data-id="${n.id}" style="left:${x}px;top:${yy}px">${label}${st}${tag}</button>`;
-    if (n.id === curId && !lvlDone) html += `<div class="token" style="left:${x}px;top:${yy}px">${AV.sigma}</div>`;
+    if (n.id === curId) html += `<div class="token" style="left:${x}px;top:${yy}px">${AV.sigma}</div>`;
   });
   inner.style.height = `${H}px`; inner.innerHTML = html;
   inner.querySelectorAll('.node').forEach((b) => (b.onclick = () => onNode(b.dataset.id)));
@@ -163,31 +182,38 @@ function toolBubble(t, isNew = false) {
 async function introduceNewTools() {
   S.toolSeen = S.toolSeen || [];
   for (const t of S.tools) if (!S.toolSeen.includes(t)) {
-    if ($('map').hidden || !$('win').hidden) return; // jamais par-dessus une énigme : on réessaiera au retour sur la carte
+    if ($('map').hidden || !$('win').hidden || !$('dialog').hidden || !$('modal').hidden) return; // jamais par-dessus une énigme : on réessaiera au retour sur la carte
     await toolBubble(t, true); S.toolSeen.push(t); persist();
   }
 }
 function giveTool(t) { if (!S.tools.includes(t)) S.tools.push(t); }
 
-function onNode(id) {
+async function onNode(id) {
   sfx('tap');
-  if (id.startsWith('w')) { toast('Ce monde arrive bientôt. En attendant, révisez les matrices.'); return; }
-  if (id === 'boss1') { if (currentId() === 'boss1') return finishLevel(); toast('🔒 Résolvez d\'abord toutes les énigmes du monde.'); return; }
-  const p = L.puzzles.find((q) => q.id === id);
-  if (!S.solved[id] && id !== currentId()) { toast('🔒 Finissez d\'abord l\'énigme précédente.'); return; }
+  if (id.startsWith('boss')) {
+    const w = +id.slice(4);
+    if (S.completed.includes(w)) return openCert(w);
+    if (currentId() === id) return finishLevel(w);
+    toast('🔒 Résolvez d\'abord toutes les énigmes du monde.'); return;
+  }
+  const p = ALL.find((q) => q.id === id);
+  if (!S.solved[id] && id !== currentId()) { toast(worldOf(id) > curWorld() ? '🔒 Terminez d\'abord le monde précédent.' : '🔒 Finissez d\'abord l\'énigme précédente.'); return; }
   const miss = (p.needs || []).find((t) => !S.tools.includes(t));
   if (miss) { toast(`Il vous manque : ${TOOLS[miss].name}`); return; }
+  const w = worldOf(id);
+  if (w > 1 && !S.seen['intro' + w] && LEVELS[w].intro) { L = LEVELS[w]; await say(LEVELS[w].intro, sceneText(WBG[w], '', [])); S.seen['intro' + w] = true; persist(); }
   openEnv(p);
 }
 
 // ---------- Environnement d'une énigme ----------
 function openEnv(p) {
+  L = LEVELS[worldOf(p.id)];
   if (!openEnv.same) {
     if (S.solved[p.id]) { // énigme déjà réussie : entraînement avec de nouvelles valeurs, sans toucher à la suite
-      S.prac[p.id] = (S.prac[p.id] || 0) + 1; G = L.gen(S.id, { ...S.att, [p.id]: 'p' + S.prac[p.id] });
+      S.prac[p.id] = (S.prac[p.id] || 0) + 1; G = genWorld(L.n, { ...S.att, [p.id]: 'p' + S.prac[p.id] });
     } else { // nouvel essai : nouvelles valeurs à chaque réouverture
       if (S.opened[p.id]) S.att[p.id] = ((S.att[p.id] || 0) + 1) % 32;
-      S.opened[p.id] = true; G = L.gen(S.id, S.att);
+      S.opened[p.id] = true; G = genWorld(L.n);
     }
     persist();
   }
@@ -196,7 +222,7 @@ function openEnv(p) {
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
   $('eCalc').hidden = false; curPad = null;
-  $('eScene').innerHTML = sceneSVG(p.scene, p.obj);
+  $('eScene').innerHTML = p.art ? p.art(G) : sceneSVG(p.scene, p.obj);
   const done = !!S.solved[p.id], card = $('eCard');
   const notes = (S.postits && S.postits[p.id]) || [];
   card.innerHTML = `
@@ -239,10 +265,12 @@ function openEnv(p) {
   const submit = (v) => checkAnswer(p, v);
   if (p.kind === 'measure') $('pw').appendChild(measureWidget(G, S.tools).el);
   if (p.kind === 'liars') {
-    $('pw').appendChild(liarsWidget(G, (i) => submit({ pick: i })).el);
+    $('pw').appendChild(liarsWidget(G, (i) => submit({ pick: i }), p.data ? G[p.data] : G.e4, p.names, p.word).el);
     $('eScene').querySelectorAll('.rb').forEach((r) => (r.onclick = () => submit({ pick: +r.dataset.i })));
   }
-  if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true })).el);
+  if (p.kind === 'pipes') $('pw').appendChild(pipesWidget(G, () => submit({ solved: true }), p.data ? G[p.data] : G.e8).el);
+  if (p.kind === 'magic') $('pw').appendChild(magicWidget(G[p.data], () => submit({ solved: true })).el);
+  if (p.kind === 'lights') $('pw').appendChild(lightsWidget(G[p.data], () => submit({ solved: true })).el);
   if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); card.querySelectorAll('.dpane, .drawers').forEach((d) => d.addEventListener('click', () => curPad && curPad.collapse())); } else card.querySelector('.answer').classList.add('empty');
   if (TEST_MODE && !p.inputs) { const b = document.createElement('button'); b.className = 'btn warn testskip'; b.textContent = '⏭ Passer (mode test)'; b.onclick = () => submit({ testSkip: true }); $('pw').appendChild(b); }
   if (done) $('fb').innerHTML = '<div class="hint small">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
@@ -287,7 +315,7 @@ function winScreen(p, first) {
   sfx('win'); confetti();
   const n = starsFor(p.id) || 1, w = $('win'); w.hidden = false;
   const story = first && p.success ? p.success.map(([who, t]) => `<div class="say">${AV[who] || AV.narr}<span>${rich(val(t, G))}</span></div>`).join('') : `<div class="say">${AV.sigma}<span>${esc(rightLine(S.settings.gentle))}</span></div>`;
-  w.innerHTML = `<div class="winbox"><div class="winart">${sceneSVG(p.scene, p.obj, true)}</div><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+  w.innerHTML = `<div class="winbox"><div class="winart">${p.art ? p.art(G) : sceneSVG(p.scene, p.obj, true)}</div><h2>${n === 3 ? 'Parfait !' : n === 2 ? 'Bravo !' : 'Réussi !'}</h2><div class="bigstars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     <div class="winstory">${story}</div>
     ${first && p.reward ? `<div class="reward">Nouvel outil : ${TOOLS[p.reward].icon} ${TOOLS[p.reward].name}</div>` : ''}
     <button class="bigbtn" id="wgo">Continuer</button></div>`;
@@ -328,7 +356,7 @@ function openCarnet() {
     <h3>Bloc-notes</h3>${S.tools.includes('crayon') ? `<textarea class="notes" id="notes" placeholder="Vos calculs, vos idées…">${esc(S.notes || '')}</textarea>` : '<p>Il vous faut un crayon.</p>'}`);
   const n = $('notes'); if (n) n.oninput = () => { S.notes = n.value; persist(); };
 }
-function unlockedNotions() { const set = new Set(); for (const p of L.puzzles) { set.add(p.notion); if (!S.solved[p.id]) break; } return set; }
+function unlockedNotions() { const set = new Set(); for (const p of ALL) { set.add(p.notion); if (!S.solved[p.id]) break; } return set; }
 function openLibrary() {
   const un = unlockedNotions();
   openModal(`<h2>📚 Bibliothèque</h2><p>Une fiche s'ajoute à chaque nouvelle notion rencontrée.</p><div class="list">${Object.entries(LIBRARY).map(([k, f]) => un.has(k) ? `<button class="item link" data-k="${k}">📄 ${esc(f.title)}</button>` : '<div class="item locked">🔒 Fiche pas encore trouvée</div>').join('')}</div>`);
@@ -362,17 +390,17 @@ function openCalc() {
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
 function openMenu() {
-  const done = S.completed.includes(1);
+  const done = S.completed.length > 0;
   openModal(`<h2>☰ Menu</h2><div class="list">
     <div class="item"><b>${esc(S.name)}</b> · n° ${esc(S.id)}<br>Énigmes résolues : ${Object.keys(S.solved).length} · Étoiles : ${totalStars()}</div>
-    ${done ? '<button class="item link" id="mCert">🏅 Mon certificat</button>' : ''}
+    ${S.completed.slice().sort((a, b) => a - b).map((w) => `<button class="item link" data-cert="${w}">🏅 Certificat — Monde ${w}</button>`).join('')}
     <button class="item link" id="mCode">💾 Code de sauvegarde (changer d'appareil)</button>
     ${installEvt ? '<button class="item link" id="mInst">📲 Installer l\'application</button>' : ''}
     <button class="item link" id="mSnd">${S.settings.sound === false ? '🔈 Activer les sons' : '🔇 Couper les sons'}</button>
     <button class="item link" id="mGentle">${S.settings.gentle ? '😏 Rendre son mordant à SIGMA' : '🙂 SIGMA adouci'}</button>
     <button class="item link" id="mHelp">❓ Comment jouer</button>
     <button class="item link" id="mReset">🗑 Recommencer à zéro</button></div>`);
-  if (done) $('mCert').onclick = openCert;
+  void done; document.querySelectorAll('[data-cert]').forEach((b) => (b.onclick = () => openCert(+b.dataset.cert)));
   $('mCode').onclick = () => { const c = Store.exportCode(S); openModal(`<h2>💾 Code de sauvegarde</h2><p>Copiez ce code et gardez-le. Sur un autre appareil : écran d'accueil → « Restaurer avec un code ».</p><div class="codebox">${c}</div><div class="actions"><button class="btn" id="cc">Copier</button></div>`); $('cc').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Copié !'); } catch { toast('Sélectionnez le code et copiez-le.'); } }; };
   if (installEvt) $('mInst').onclick = async () => { installEvt.prompt(); installEvt = null; closeModal(); };
   $('mSnd').onclick = () => { S.settings.sound = S.settings.sound === false; setSound(S.settings.sound); persist(); openMenu(); };
@@ -380,23 +408,25 @@ function openMenu() {
   $('mHelp').onclick = () => openModal('<h2>❓ Comment jouer</h2><div class="fiche"><p>Avancez sur la carte case par case. Chaque case est une énigme qui se résout par le calcul : prévoyez papier, crayon et calculatrice (ou SIGMA, dans le jeu).</p><p>⭐⭐⭐ si vous réussissez sans indice et avec au plus une erreur. Vos données sont personnelles : celles de vos voisins sont différentes.</p><p>Bloqué ? Les indices (3 par énigme), puis la bibliothèque. La progression est sauvegardée automatiquement.</p></div>');
   $('mReset').onclick = async () => { if (await ask('Effacer toute la progression sur cet appareil ?', 'Effacer')) { Store.wipe(); location.reload(); } };
 }
+// Code du certificat : empreinte du n° étudiant, du monde, du nombre d'indices et des étoiles du monde.
 function certCode(level) {
-  const hints = Object.entries(S.hints).filter(([k]) => k.startsWith(level + '.')).reduce((a, [, b]) => a + b, 0);
-  const att = L1_IDS.map((id) => ALPHA[(S.att[id] || 0) % 32]).join('');
-  const hash = codeFrom(`${normId(S.id)}|${level}|${hints}|${LEVELS[level].answerKey(LEVELS[level].gen(S.id, S.att))}`);
-  return { hints, code: `${att}-${hash}` };
+  const hints = worldHints(level), stars = worldStars(level);
+  return { hints, stars, code: codeFrom(`SDB|${normId(S.id)}|${level}|${hints}|${stars}`) };
 }
-function openCert() {
-  const { hints, code } = certCode(1);
+function openCert(level = 1) {
+  const { hints, stars, code } = certCode(level); const lv = LEVELS[level];
+  const last = level === NW;
   openModal(`<div class="cert"><div style="font-size:13px;letter-spacing:.2em">CERTIFICAT</div><h3>Sauvez Dr B. !</h3><p>Ce certificat atteste que</p><div class="who">${esc(S.name)}</div><div>n° étudiant ${esc(S.id)}</div>
-    <p>a terminé le <b>Monde 1 — ${esc(L.title)}</b><br>avec ${hints} indice${hints > 1 ? 's' : ''} et ${totalStars()} étoiles.</p><div class="code">${code}</div><p style="font-size:12px">Code de vérification · à présenter à Dr B.</p></div>
+    <p>a terminé le <b>Monde ${level} — ${esc(lv.title)}</b>${last ? '<br>et <b>libéré Dr B.</b>' : ''}<br>avec ${hints} indice${hints > 1 ? 's' : ''} et ${stars} étoile${stars > 1 ? 's' : ''} sur ${lv.puzzles.length * 3}.</p><div class="code">${code}</div><p style="font-size:12px">Code de vérification · à présenter à Dr B.</p></div>
     <div class="actions"><button class="btn" id="cpr">🖨 Imprimer / PDF</button></div><p style="font-size:12px;opacity:.7">Une capture d'écran suffit aussi.</p>`);
   $('cpr').onclick = () => { try { window.print(); } catch { toast('Impression indisponible : faites une capture d\'écran.'); } };
 }
-async function finishLevel() {
-  await say(L.outro, sceneSVG('couloir', 'ecran'));
-  if (!S.completed.includes(1)) { S.completed.push(1); persist(); confetti(); sfx('win'); }
-  renderMap(false); openCert();
+async function finishLevel(level) {
+  L = LEVELS[level]; G = genWorld(level);
+  await say(L.outro, level === 1 ? sceneSVG('couloir', 'ecran') : sceneText(WBG[level], '', []));
+  if (level === NW && L.epilogue && ALL.reduce((a, p) => a + (S.hints[p.id] || 0), 0) < 10) await say(L.epilogue, sceneText('coeur', '', []));
+  if (!S.completed.includes(level)) { S.completed.push(level); S.level = Math.min(NW, level + 1); persist(); confetti(); sfx('win'); }
+  renderMap(false); openCert(level);
 }
 
 // ---------- Démarrage ----------
@@ -429,7 +459,7 @@ function startScreen() {
   };
 }
 async function launch(state) {
-  S = state; S.att = S.att || {}; S.opened = S.opened || {}; S.prac = S.prac || {}; L = LEVELS[S.level] || level1; G = L.gen(S.id, S.att); setSound(S.settings.sound !== false);
+  S = state; S.att = S.att || {}; S.opened = S.opened || {}; S.prac = S.prac || {}; S.seen = S.seen || {}; L = level1; G = genWorld(1); setSound(S.settings.sound !== false);
   $('start').hidden = true;
   if (!S.seen.intro1) {
     await cinematic(L.introCine);
@@ -448,4 +478,4 @@ if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) toast('Nouvelle version du jeu : fermez et rouvrez l\'application.', 6000); });
 }
 startScreen();
-window.__sdb = { get S() { return S; }, get G() { return G; }, onNode };
+window.__sdb = { get S() { return S; }, get G() { return G; }, onNode, ALL, checkAnswer, closeModal };

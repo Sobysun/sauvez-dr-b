@@ -65,3 +65,5 @@ $$a = \\frac{\\operatorname{cov}(x,y)}{V(x)} = \\frac{\\sum (x_i-\\bar x)(y_i-\\
 <p>Si une hypothèse mène à une contradiction, elle est fausse. Si une seule hypothèse tient, c'est la bonne. C'est le raisonnement par disjonction des cas.</p>`,
   },
 };
+import { LIBRARY2 } from './library2.js';
+Object.assign(LIBRARY, LIBRARY2);

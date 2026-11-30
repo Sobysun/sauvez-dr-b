@@ -9,11 +9,11 @@ function truth(st, acc) {
     case 'nor': return acc !== st.x && acc !== st.y;
   }
 }
-export function sayText(st, self) {
-  const n = (i) => (i === self ? 'moi' : ROBOTS[i]);
+export function sayText(st, self, names = ROBOTS) {
+  const n = (i) => (i === self ? 'moi' : names[i]);
   switch (st.t) {
-    case 'is': return st.x === self ? 'C\'est moi le complice.' : `Le complice, c'est ${ROBOTS[st.x]}.`;
-    case 'not': return st.x === self ? 'Je ne suis pas le complice.' : `${ROBOTS[st.x]} n'est pas le complice.`;
+    case 'is': return st.x === self ? 'C\'est moi le complice.' : `Le complice, c'est ${names[st.x]}.`;
+    case 'not': return st.x === self ? 'Je ne suis pas le complice.' : `${names[st.x]} n'est pas le complice.`;
     case 'or': return `Le complice est ${n(st.x)} ou ${n(st.y)}.`;
     case 'nor': return `Ni ${n(st.x)} ni ${n(st.y)} ne sont complices.`;
   }
