@@ -1,8 +1,9 @@
 // Sauvez Dr B. ! — carte de progression façon « saga », environnements 2D, sauvegarde.
 import { level1 } from './levels/level1.js';
+import { L1_IDS } from './levels/level1-gen.js';
 import { LIBRARY } from './levels/library.js';
 import * as Store from './engine/state.js';
-import { codeFrom, normId } from './engine/rng.js';
+import { codeFrom, normId, ALPHA } from './engine/rng.js';
 import { wrongLine, rightLine, TOOLS } from './engine/sigma.js';
 import { AV, NAMES } from './engine/avatars.js';
 import { evaluate } from './engine/calc.js';
@@ -97,7 +98,7 @@ function mapNodes() {
 }
 function currentId() { const p = L.puzzles.find((q) => !S.solved[q.id]); return p ? p.id : 'boss1'; }
 function renderMap(scrollToCurrent = true) {
-  show('map'); curPad = null;
+  show('map'); curPad = null; G = L.gen(S.id, S.att); // retour aux valeurs « officielles » de la partie
   $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name + (TEST_MODE ? ' · MODE TEST' : '');
   $('mapStars').textContent = `★ ${totalStars()} / ${L.puzzles.length * 3}`;
   const nodes = mapNodes(); const inner = $('mapInner');
@@ -161,7 +162,10 @@ function toolBubble(t, isNew = false) {
 }
 async function introduceNewTools() {
   S.toolSeen = S.toolSeen || [];
-  for (const t of S.tools) if (!S.toolSeen.includes(t)) { await toolBubble(t, true); S.toolSeen.push(t); persist(); }
+  for (const t of S.tools) if (!S.toolSeen.includes(t)) {
+    if ($('map').hidden || !$('win').hidden) return; // jamais par-dessus une énigme : on réessaiera au retour sur la carte
+    await toolBubble(t, true); S.toolSeen.push(t); persist();
+  }
 }
 function giveTool(t) { if (!S.tools.includes(t)) S.tools.push(t); }
 
@@ -178,6 +182,16 @@ function onNode(id) {
 
 // ---------- Environnement d'une énigme ----------
 function openEnv(p) {
+  if (!openEnv.same) {
+    if (S.solved[p.id]) { // énigme déjà réussie : entraînement avec de nouvelles valeurs, sans toucher à la suite
+      S.prac[p.id] = (S.prac[p.id] || 0) + 1; G = L.gen(S.id, { ...S.att, [p.id]: 'p' + S.prac[p.id] });
+    } else { // nouvel essai : nouvelles valeurs à chaque réouverture
+      if (S.opened[p.id]) S.att[p.id] = ((S.att[p.id] || 0) + 1) % 32;
+      S.opened[p.id] = true; G = L.gen(S.id, S.att);
+    }
+    persist();
+  }
+  openEnv.same = false;
   sfx('open'); if ($('env').hidden && !openEnv.noPush) history.pushState({ e: 1 }, ''); openEnv.noPush = false; show('env');
   const idx = L.puzzles.indexOf(p) + 1;
   $('eNum').textContent = `Monde ${L.n} · Énigme ${idx}`; $('eTitle').textContent = p.title;
@@ -235,7 +249,7 @@ function openEnv(p) {
 }
 // Réaffiche la même énigme sur un tiroir donné, sans toucher à l'historique.
 function openEnvSame(p, d) {
-  const st = history.state; openEnv.noPush = true;
+  const st = history.state; openEnv.noPush = true; openEnv.same = true;
   openEnv(p); if (d) document.querySelector(`.drawers [data-d="${d}"]`).click();
   void st;
 }
@@ -368,7 +382,9 @@ function openMenu() {
 }
 function certCode(level) {
   const hints = Object.entries(S.hints).filter(([k]) => k.startsWith(level + '.')).reduce((a, [, b]) => a + b, 0);
-  return { hints, code: codeFrom(`${normId(S.id)}|${level}|${hints}|${LEVELS[level].answerKey(LEVELS[level].gen(S.id))}`) };
+  const att = L1_IDS.map((id) => ALPHA[(S.att[id] || 0) % 32]).join('');
+  const hash = codeFrom(`${normId(S.id)}|${level}|${hints}|${LEVELS[level].answerKey(LEVELS[level].gen(S.id, S.att))}`);
+  return { hints, code: `${att}-${hash}` };
 }
 function openCert() {
   const { hints, code } = certCode(1);
@@ -413,7 +429,7 @@ function startScreen() {
   };
 }
 async function launch(state) {
-  S = state; L = LEVELS[S.level] || level1; G = L.gen(S.id); setSound(S.settings.sound !== false);
+  S = state; S.att = S.att || {}; S.opened = S.opened || {}; S.prac = S.prac || {}; L = LEVELS[S.level] || level1; G = L.gen(S.id, S.att); setSound(S.settings.sound !== false);
   $('start').hidden = true;
   if (!S.seen.intro1) {
     await cinematic(L.introCine);

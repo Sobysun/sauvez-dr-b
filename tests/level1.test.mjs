@@ -36,5 +36,21 @@ for (let i = 0; i < N; i++) {
   if (level1.puzzles[4].check({ k: fmt(g.e5.k * 1.1, 4) }, g)) fail(id, 'tolérance k trop large');
   keys.add(level1.answerKey(g));
 }
+// Essais successifs : valeurs différentes mais cohérentes
+import('../js/levels/level1-gen.js').then(({ genLevel1 }) => {
+  let bad = 0, diff = 0;
+  for (let i = 0; i < 300; i++) {
+    const id = String(22000000 + i), att = {};
+    for (const pid of ['1.1','1.2','1.3','1.5','1.6','1.7','1.9','1.11']) att[pid] = (i * 7 + pid.length) % 32;
+    const g0 = genLevel1(id), g1 = genLevel1(id, att);
+    if (JSON.stringify(g0.e1) !== JSON.stringify(g1.e1)) diff++;
+    if (g1.e9.a !== Math.round(g1.K2)) bad++;
+    if (Math.abs(g1.e6.T - g1.K1) > 1) bad++;
+    const g2 = genLevel1(id, { ...att, '1.6': (att['1.6'] + 1) % 32 });
+    if (g2.K1 !== g1.K1 || g2.e5.k !== g1.e5.k) bad++; // changer l'essai 6 ne change pas l'énigme 5
+  }
+  console.log(`Essais : ${diff}/300 jeux différents, ${bad} incohérence(s)`);
+  if (bad) process.exitCode = 1;
+});
 console.log(`${N} tirages, ${fails} échec(s), ${keys.size} jeux de réponses différents`);
-process.exit(fails ? 1 : 0);
+if (fails) process.exitCode = 1;

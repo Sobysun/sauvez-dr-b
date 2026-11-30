@@ -4,14 +4,19 @@ import { Rng, normId } from '../engine/rng.js';
 import { genLiars } from '../puzzles/liars.js';
 import { genPipes } from '../puzzles/pipes.js';
 
-export const L1_VERSION = 'L1v1';
+export const L1_VERSION = 'L1v2';
+export const L1_IDS = ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11'];
 const r2 = (x) => Math.round(x * 100) / 100;
 const r1 = (x) => Math.round(x * 10) / 10;
 
-export function genLevel1(id) {
-  const rng = new Rng(normId(id) + '|' + L1_VERSION);
+// att : numéro d'essai de chaque énigme ({ '1.5': 3, … }). Chaque énigme a son propre tirage,
+// et les énigmes suivantes utilisent les résultats exacts des précédentes : tout reste cohérent.
+export function genLevel1(id, att = {}) {
+  const R = (pid) => new Rng(`${normId(id)}|${L1_VERSION}|${pid}|${att[pid] || 0}`);
+  let rng;
   const g = {};
 
+  rng = R('1.1');
   // 1 — Puissances et notation scientifique
   {
     let u, v, w, m0;
@@ -29,6 +34,7 @@ export function genLevel1(id) {
     g.e1 = { u, v, w, p, q, r, mant: m, exp: e };
   }
 
+  rng = R('1.2');
   // 2 — Trinôme « mal factorisé »
   {
     const a = rng.pick([1, 2, 3, -1, 2]);
@@ -38,6 +44,7 @@ export function genLevel1(id) {
     g.e2 = { a, b: -a * (lo + hi), c: a * lo * hi, lo, hi, wrong: [lo, -hi] };
   }
 
+  rng = R('1.3');
   // 3 — Système 2×2 (rangée x, colonne y du casier)
   {
     const x = rng.int(1, 9), y = rng.int(1, 9);
@@ -46,25 +53,30 @@ export function genLevel1(id) {
     g.e3 = { x, y, a1, b1, c1: a1 * x + b1 * y, a2, b2, c2: a2 * x - b2 * y, locker: 10 * x + y };
   }
 
+  rng = R('1.4');
   // 4 — Menteurs
   g.e4 = genLiars(rng);
 
+  rng = R('1.5');
   // 5 & 6 — Exponentielle : f(t) = a + b e^{-kt}, t en minutes depuis l'enlèvement
   {
     const a = rng.int(10, 30), b = rng.int(40, 90), k = rng.int(15, 50) / 1000;
     const Te = 7 * 60 + rng.int(5, 38);          // heure réelle de l'enlèvement
-    const R1 = 7 * 60 + 50, R2 = 8 * 60;          // relevés affichés
+    const R1 = 7 * 60 + 50, R2 = 8 * 60;          // relevés affichés à l'énigme 5
     const f = (t) => a + b * Math.exp(-k * t);
     const f0 = r2(f(0)), f1 = r2(f(R1 - Te)), f2 = r2(f(R2 - Te));
     // Valeurs exactes déduites des nombres AFFICHÉS (c'est ce que le joueur peut calculer)
     const kx = Math.log((f1 - a) / (f2 - a)) / (R2 - R1);
-    const t2 = Math.log((f0 - a) / (f2 - a)) / kx;
-    const Tk = R2 - t2;
     g.e5 = { a, f0, f1, f2, R1, R2, k: kx };
-    g.e6 = { t2, T: Tk };
-    g.K1 = Math.round(Tk);
+    // Énigme 6 : même compteur, mais l'heure du relevé change à chaque essai
+    const r6 = R('1.6'); const R6 = r6.pick([7 * 60 + 55, 8 * 60, 8 * 60 + 5, 8 * 60 + 10]);
+    const f6 = r2(f(R6 - Te));
+    const t6 = Math.log((f0 - a) / (f6 - a)) / kx;
+    g.e6 = { R: R6, f: f6, t2: t6, T: R6 - t6 };
+    g.K1 = Te;
   }
 
+  rng = R('1.7');
   // 7 — Plan : longueurs BA, BC et angle B ; calcul de AC (Al-Kashi)
   {
     const L1 = rng.int(12, 30), L2 = rng.int(12, 30), th = rng.int(40, 140);
@@ -74,9 +86,11 @@ export function genLevel1(id) {
     g.K2 = AC;
   }
 
+  rng = R('1.8');
   // 8 — Circuit
   g.e8 = genPipes(rng, 5, 4);
 
+  rng = R('1.9');
   // 9 — Boîte ouverte dans un rectangle a × b
   {
     const a = Math.round(g.K2), b = a + rng.int(6, 20);
@@ -86,6 +100,7 @@ export function genLevel1(id) {
     g.K3 = V;
   }
 
+  rng = R('1.10');
   // 10 — Régression linéaire
   {
     const al = rng.int(15, 45) / 10, be = rng.int(5, 20);
@@ -97,6 +112,7 @@ export function genLevel1(id) {
     g.e10 = { xs, ys, A, B, X, Y: A * X + B };
   }
 
+  rng = R('1.11');
   // 11 — Probabilités conditionnelles (formule de Bayes)
   {
     const n = [rng.int(4, 9), rng.int(4, 9), rng.int(4, 9)];
@@ -111,6 +127,7 @@ export function genLevel1(id) {
 
 // Réponses attendues, utilisées pour le certificat (ordre fixe).
 export function answerKey1(g) {
+  // Clé des réponses du joueur (pour le certificat)
   return [g.e1.mant, g.e1.exp, g.e2.lo, g.e2.hi, g.e3.x, g.e3.y, g.e4.liar, Math.round(g.e5.k * 1e4),
     g.K1, Math.round(g.K2 * 10), Math.round(g.e9.x * 100), Math.round(g.K3), Math.round(g.e10.Y * 10), g.K4].join('|');
 }

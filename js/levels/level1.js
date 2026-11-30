@@ -183,10 +183,10 @@ export const level1 = {
     {
       id: '1.6', scene: 'salle', obj: 'horloge', title: 'L\'heure de l\'enlèvement', notion: 'exp-ln',
       story: () => 'Dans les menus de l\'horloge : la **valeur du compteur au lancement**.\nOn peut remonter le temps.',
-      postits: (g) => [`$a = ${g.e5.a}$, $k \\approx ${tex(g.e5.k, 4)}$`, `$f(0) = ${tex(g.e5.f0)}$`, `8 h 00 : $f = ${tex(g.e5.f2)}$`, 'But : l\'heure de l\'enlèvement (± 2 min)'],
+      postits: (g) => [`$a = ${g.e5.a}$, $k \\approx ${tex(g.e5.k, 4)}$`, `$f(0) = ${tex(g.e5.f0)}$`, `${fmtTime(g.e6.R)} : $f = ${tex(g.e6.f)}$`, 'But : l\'heure de l\'enlèvement (± 2 min)'],
       statement: (g) => sec({
-        data: [`Même compteur : $f(t) = a + b\\,e^{-kt}$, avec $a = ${g.e5.a}$ et le $k$ trouvé à l\'énigme précédente (il est dans le carnet).`, `Au lancement ($t = 0$, instant de l\'enlèvement) : $f(0) = ${tex(g.e5.f0)}$.`, `À 8 h 00, le compteur valait $${tex(g.e5.f2)}$.`],
-        find: '1) La valeur de $b$. 2) La durée $t$ écoulée entre l\'enlèvement et 8 h 00, en résolvant $f(t) = ' + tex(g.e5.f2) + '$. 3) L\'heure de l\'enlèvement.',
+        data: [`Même compteur : $f(t) = a + b\\,e^{-kt}$, avec $a = ${g.e5.a}$ et le $k$ trouvé à l\'énigme précédente (il est dans le carnet).`, `Au lancement ($t = 0$, instant de l\'enlèvement) : $f(0) = ${tex(g.e5.f0)}$.`, `À ${fmtTime(g.e6.R)}, le compteur valait $${tex(g.e6.f)}$.`],
+        find: '1) La valeur de $b$. 2) La durée $t$ écoulée entre l\'enlèvement et ' + fmtTime(g.e6.R) + ', en résolvant $f(t) = ' + tex(g.e6.f) + '$. 3) L\'heure de l\'enlèvement.',
         form: 'Donnez l\'heure de l\'enlèvement, à 2 minutes près. Sur le clavier, tapez par exemple 7 h 25 avec la touche h.',
       }),
       inputs: [{ key: 't', label: 'Heure (ex. 7 h 25)', kind: 'time' }],
@@ -194,8 +194,8 @@ export const level1 = {
       partial: (v, g) => { const p = parseNum(v.t); return close(p, g.e6.t2, { abs: 2 }) ? 'Ça, c\'est la durée écoulée depuis l\'enlèvement. On demande l\'heure.' : null; },
       hints: [
         'Notion : résoudre une équation avec une exponentielle en passant au logarithme.',
-        'f(0) = a + b donne b. Ensuite résolvez a + b e^(−kt) = valeur de 8 h 00 : t = ln(b / (f − a)) / k.',
-        (g) => `b = ${fmt(g.e5.f0 - g.e5.a)}. La durée est d\'environ ${Math.round(g.e6.t2 / 5) * 5} minutes… à vous d\'être plus précis, puis de remonter le temps depuis 8 h 00.`,
+        'f(0) = a + b donne b. Ensuite résolvez a + b e^(−kt) = valeur relevée : t = ln(b / (f − a)) / k.',
+        (g) => `b = ${fmt(g.e5.f0 - g.e5.a)}. La durée est d\'environ ${Math.round(g.e6.t2 / 5) * 5} minutes… à vous d\'être plus précis, puis de remonter le temps depuis ${fmtTime(g.e6.R)}.`,
       ],
       success: [['sigma', (g) => `**Dr B. a été enlevé à ${fmtTime(g.K1)}.**\nJe note : K1 = ${g.K1} (minutes après minuit).`], ['sigma', 'Le robot a parlé du **sous-sol**. Le plan est punaisé **au tableau**.']],
       carnet: (g) => ({ K1: `K1 = ${g.K1} (heure de l\'enlèvement, en minutes)` }),

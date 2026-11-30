@@ -14,7 +14,7 @@ export function hash53(str, seed = 0) {
 }
 
 // Code lisible (sans 0/O/1/I) à partir d'un hachage.
-const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function codeFrom(str, len = 8) {
   let h = hash53(str), h2 = hash53(str, 77), out = '';
   for (let i = 0; i < len; i++) {
