@@ -143,7 +143,7 @@ function renderMap(scrollToCurrent = true) {
 }
 function renderTools() {
   const tb = $('tools'); tb.innerHTML = '';
-  S.tools.forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; b.onclick = () => toolBubble(t); tb.appendChild(b); });
+  S.tools.filter((t) => t !== 'sigma').forEach((t) => { const b = document.createElement('button'); b.textContent = TOOLS[t].icon; b.title = TOOLS[t].name; b.onclick = () => toolBubble(t); tb.appendChild(b); });
 }
 // Bulle d'explication d'un outil (à la première obtention, puis à chaque toucher)
 function toolBubble(t, isNew = false) {
@@ -199,8 +199,8 @@ function openEnv(p) {
       ${S.tools.includes('crayon') ? '<div class="padd"><input id="pinput" maxlength="80" placeholder="Écrire mon post-it… (ex. Δ = 49)"><button class="btn" id="padd">Coller ✏️</button></div>' : ''}
     </div>
     <div class="dpane" id="dp-aide" hidden>
-      <div class="aidebtns"><button class="pill" id="ph">💡 Indice ${S.hints[p.id] || 0}/3</button><button class="pill" id="pc">🧮 Calculatrice</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">📓 Carnet</button>' : ''}</div>
-      <p class="phelp">Un indice coûte une étoile. La fiche et la calculatrice sont gratuites.</p>
+      <div class="aidebtns"><button class="pill" id="ph">💡 Indice ${S.hints[p.id] || 0}/3</button><button class="pill" id="pl">📚 Fiche</button>${S.tools.includes('crayon') ? '<button class="pill" id="pn">📓 Carnet</button>' : ''}</div>
+      <p class="phelp">Un indice coûte une étoile. La fiche est gratuite, comme la calculatrice 🧮 (en haut à droite).</p>
       <div id="hs"></div>
     </div>
     <div class="answer"><div id="fb"></div><div id="kpw"></div></div>`;
@@ -216,7 +216,6 @@ function openEnv(p) {
     hs.insertAdjacentHTML('beforeend', `<div class="hint">${math(esc(val(p.hints[n], G)))}</div>`);
   };
   $('pl').onclick = () => openFiche(p.notion);
-  $('pc').onclick = openCalc;
   if ($('pn')) $('pn').onclick = openCarnet;
   const addNote = () => { const v = $('pinput').value.trim(); if (!v) return; S.postits = S.postits || {}; (S.postits[p.id] = S.postits[p.id] || []).push(v); persist(); sfx('tool'); reopen('postit'); };
   if ($('padd')) { $('padd').onclick = addNote; $('pinput').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') addNote(); }; }
@@ -423,7 +422,7 @@ async function launch(state) {
   }
   renderMap();
 }
-$('bCarnet').onclick = openCarnet; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
+$('bCarnet').onclick = openCarnet; $('bCalcMap').onclick = openCalc; $('bLib').onclick = openLibrary; $('bMenu').onclick = openMenu; $('eCalc').onclick = openCalc;
 // Sur téléphone, la barre d'adresse qui apparaît/disparaît déclenche des « resize » en hauteur :
 // on ne redessine la carte que si la largeur change vraiment (sinon tout clignote).
 let rz, lastW = window.innerWidth; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) < 2) return; lastW = window.innerWidth; if (S && !$('map').hidden) renderMap(false); }, 200); });

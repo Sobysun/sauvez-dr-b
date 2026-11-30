@@ -25,7 +25,7 @@ export function missingToolLine(tool) { return MISSING_TOOL[tool] || 'Il vous ma
 
 export const TOOLS = {
   crayon: { name: 'Crayon', icon: '✏️', use: 'Écrire vos propres **post-it** dans chaque énigme, et prendre des notes dans le **carnet** 📓.', when: 'Pour garder un **résultat intermédiaire** (Δ, une valeur de b…) sans le perdre en changeant d\'écran.' },
-  sigma: { name: 'SIGMA, la calculatrice', icon: '🧮', use: 'Calculatrice scientifique : + − × ÷, puissances, √, exp, ln, sin, cos, tan.', when: 'Dès qu\'un **calcul numérique** est long. Elle est disponible dans **chaque énigme** (bouton 🧮 en haut à droite). Le bouton **« Mettre le résultat »** recopie la valeur dans votre réponse. Attention : **degrés ou radians** !' },
+  sigma: { name: 'SIGMA, la calculatrice', icon: '🧮', use: 'Calculatrice scientifique : + − × ÷, puissances, √, exp, ln, sin, cos, tan.', when: 'Dès qu\'un **calcul numérique** est long. Elle est **toujours en haut à droite** 🧮, sur la carte comme dans chaque énigme. Le bouton **« Mettre le résultat »** recopie la valeur dans votre réponse. Attention : **degrés ou radians** !' },
   regle: { name: 'Règle graduée', icon: '📏', use: 'Mesurer une **longueur sur un plan** : touchez deux points.', when: 'Quand une figure est **à l\'échelle** et que les longueurs ne sont pas écrites. Pensez à **convertir** avec l\'échelle du plan.' },
   rapporteur: { name: 'Rapporteur', icon: '📐', use: 'Mesurer un **angle** : touchez trois points (un côté, le **sommet**, l\'autre côté).', when: 'Quand un angle n\'est **pas donné** sur une figure, par exemple avant d\'appliquer Al-Kashi.' },
 };
