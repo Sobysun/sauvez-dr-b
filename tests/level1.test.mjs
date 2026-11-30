@@ -5,19 +5,7 @@ import { solved } from '../js/puzzles/pipes.js';
 import { fmt, fmtTime } from '../js/engine/num.js';
 const N = +(process.argv[2] || 3000); let fails = 0;
 const fail = (id, msg) => { if (fails++ < 15) console.log('ÉCHEC', id, msg); };
-const answers = {
-  '1.1': (g) => ({ a: fmt(g.e1.mant, 6), n: String(g.e1.exp) }),
-  '1.2': (g) => ({ x1: String(g.e2.lo), x2: String(g.e2.hi) }),
-  '1.3': (g) => ({ x: String(g.e3.x), y: String(g.e3.y) }),
-  '1.4': (g) => ({ pick: g.e4.liar }),
-  '1.5': (g) => ({ k: fmt(g.e5.k, 4) }),
-  '1.6': (g) => ({ t: fmtTime(g.e6.T) }),
-  '1.7': (g) => ({ ac: fmt(g.e7.AC, 2) }),
-  '1.8': () => ({ solved: true }),
-  '1.9': (g) => ({ x: fmt(g.e9.x, 3), V: fmt(g.e9.V, 1) }),
-  '1.10': (g) => ({ y: fmt(g.e10.Y, 2) }),
-  '1.11': (g) => ({ p: fmt(g.e11.P, 3) }),
-};
+import { ANSWERS as answers } from '../js/levels/answers.js';
 const keys = new Set();
 for (let i = 0; i < N; i++) {
   const id = String(21000000 + i * 7919); const g = level1.gen(id);

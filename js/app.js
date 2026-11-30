@@ -16,7 +16,10 @@ import { keypad } from './engine/keypad.js';
 import { sfx, setSound } from './engine/sound.js';
 import { sceneSVG, sceneText, WORLDS, CINE } from './art.js';
 import { measureWidget, liarsWidget, pipesWidget, magicWidget, lightsWidget } from './puzzles/widgets.js';
-import { TEST_MODE } from './config.js';
+import { PROF_HASH } from './config.js';
+import { ANSWERS, lightsSolution } from './levels/answers.js';
+import { ROBOTS } from './puzzles/liars.js';
+const isProf = () => !!(S && S.prof);
 
 level1.keys = (g) => ({ K1: g.K1, K2: g.K2, K3: g.K3, K4: g.K4 });
 const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6 };
@@ -119,7 +122,7 @@ function currentId() {
 const curWorld = () => { const c = currentId(); return c ? (c.startsWith('boss') ? +c.slice(4) : worldOf(c)) : NW; };
 function renderMap(scrollToCurrent = true) {
   show('map'); curPad = null; L = LEVELS[curWorld()]; G = genWorld(L.n); // retour aux valeurs « officielles » de la partie
-  $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name + (TEST_MODE ? ' · MODE TEST' : '');
+  $('mapAv').innerHTML = AV.sigma; $('mapName').textContent = S.name + (isProf() ? ' · 🎓 MODE PROF' : '');
   $('mapStars').textContent = `★ ${totalStars()} / ${ALL.length * 3}`;
   const nodes = mapNodes(); const inner = $('mapInner');
   const W = Math.min(window.innerWidth, 520);
@@ -143,7 +146,7 @@ function renderMap(scrollToCurrent = true) {
   nodes.forEach((n, i) => {
     const x = pos[i].x, yy = flip(pos[i].y);
     const solved = (n.p && S.solved[n.id]) || (n.boss && S.completed.includes(n.world));
-    const unlocked = !n.locked && (solved || n.id === curId);
+    const unlocked = !n.locked && (solved || n.id === curId || isProf());
     let cls = 'node' + (n.boss ? ' boss' : '') + (solved ? ' done' : unlocked ? '' : ' locked') + (n.id === curId ? ' cur' : '');
     const label = unlocked || solved ? n.label : '🔒';
     const st = n.p && solved ? `<span class="stars">${'⭐'.repeat(starsFor(n.id))}${'☆'.repeat(3 - starsFor(n.id))}</span>` : '';
@@ -193,13 +196,13 @@ async function onNode(id) {
   if (id.startsWith('boss')) {
     const w = +id.slice(4);
     if (S.completed.includes(w)) return openCert(w);
-    if (currentId() === id) return finishLevel(w);
+    if (currentId() === id || isProf()) return finishLevel(w);
     toast('🔒 Résolvez d\'abord toutes les énigmes du monde.'); return;
   }
   const p = ALL.find((q) => q.id === id);
-  if (!S.solved[id] && id !== currentId()) { toast(worldOf(id) > curWorld() ? '🔒 Terminez d\'abord le monde précédent.' : '🔒 Finissez d\'abord l\'énigme précédente.'); return; }
+  if (!isProf() && !S.solved[id] && id !== currentId()) { toast(worldOf(id) > curWorld() ? '🔒 Terminez d\'abord le monde précédent.' : '🔒 Finissez d\'abord l\'énigme précédente.'); return; }
   const miss = (p.needs || []).find((t) => !S.tools.includes(t));
-  if (miss) { toast(`Il vous manque : ${TOOLS[miss].name}`); return; }
+  if (miss && !isProf()) { toast(`Il vous manque : ${TOOLS[miss].name}`); return; }
   const w = worldOf(id);
   if (w > 1 && !S.seen['intro' + w] && LEVELS[w].intro) { L = LEVELS[w]; await say(LEVELS[w].intro, sceneText(WBG[w], '', [])); S.seen['intro' + w] = true; persist(); }
   openEnv(p);
@@ -226,7 +229,7 @@ function openEnv(p) {
   const done = !!S.solved[p.id], card = $('eCard');
   const notes = (S.postits && S.postits[p.id]) || [];
   card.innerHTML = `
-    <div class="drawers"><button data-d="enigme" class="on">📜 Énigme</button><button data-d="postit">🗒️ Post-it</button><button data-d="aide">💡 Aide</button></div>
+    <div class="drawers"><button data-d="enigme" class="on">📜 Énigme</button><button data-d="postit">🗒️ Post-it</button><button data-d="aide">💡 Aide</button>${isProf() ? '<button data-d="sol" class="dsol">🔑 Solution</button>' : ''}</div>
     <div class="dpane" id="dp-enigme">
       <div class="story2"><span class="sav">${AV[p.storyWho || 'sigma']}</span><span>${math(rich(val(p.story, G)))}</span></div>
       <span class="chip">${esc(LIBRARY[p.notion]?.title || 'Énigme')}</span>${done ? `<span class="goalstars">${'⭐'.repeat(starsFor(p.id))}</span>` : '<span class="goalstars">⭐⭐⭐ = sans indice</span>'}
@@ -243,8 +246,9 @@ function openEnv(p) {
       <p class="phelp">Un indice coûte une étoile. La fiche est gratuite, comme la calculatrice 🧮 (en haut à droite).</p>
       <div id="hs"></div>
     </div>
+    ${isProf() ? `<div class="dpane" id="dp-sol" hidden>${profSolution(p)}</div>` : ''}
     <div class="answer"><div id="fb"></div><div id="kpw"></div></div>`;
-  const panes = ['enigme', 'postit', 'aide'];
+  const panes = ['enigme', 'postit', 'aide'].concat(isProf() ? ['sol'] : []);
   const open = (d) => { panes.forEach((x) => ($('dp-' + x).hidden = x !== d)); card.querySelectorAll('.drawers button').forEach((b) => b.classList.toggle('on', b.dataset.d === d)); sfx('tap'); };
   card.querySelectorAll('.drawers button').forEach((b) => (b.onclick = () => open(b.dataset.d)));
   const hs = $('hs');
@@ -272,8 +276,30 @@ function openEnv(p) {
   if (p.kind === 'magic') $('pw').appendChild(magicWidget(G[p.data], () => submit({ solved: true })).el);
   if (p.kind === 'lights') $('pw').appendChild(lightsWidget(G[p.data], () => submit({ solved: true })).el);
   if (p.inputs) { curPad = keypad(p.inputs, submit); $('kpw').appendChild(curPad.el); card.querySelectorAll('.dpane, .drawers').forEach((d) => d.addEventListener('click', () => curPad && curPad.collapse())); } else card.querySelector('.answer').classList.add('empty');
-  if (TEST_MODE && !p.inputs) { const b = document.createElement('button'); b.className = 'btn warn testskip'; b.textContent = '⏭ Passer (mode test)'; b.onclick = () => submit({ testSkip: true }); $('pw').appendChild(b); }
+  if ($('profOk')) $('profOk').onclick = () => submit({ testSkip: true });
   if (done) $('fb').innerHTML = '<div class="hint small">✔ Déjà résolue : vous pouvez la refaire pour vous entraîner.</div>';
+}
+// Tiroir « Solution » du mode prof : réponses attendues, démarche (indices), validation directe.
+function profSolution(p) {
+  let ans = '';
+  const A = ANSWERS[p.id] ? ANSWERS[p.id](G) : {};
+  if (p.inputs) ans = `<ul class="dl">${p.inputs.map((f) => `<li>${esc(f.label)} : <b>${esc(String(A[f.key] ?? '?'))}</b></li>`).join('')}</ul>`;
+  else if (p.kind === 'liars') ans = `<p>Complice (le seul qui ment) : <b>${esc((p.names || ROBOTS)[A.pick])}</b></p>`;
+  else if (p.kind === 'magic') { const m = G[p.data]; ans = `<table class="soltab">${[0, 1, 2].map((r) => `<tr>${[0, 1, 2].map((c) => `<td class="${m.given[r * 3 + c] ? 'giv' : ''}">${m.grid[r * 3 + c]}</td>`).join('')}</tr>`).join('')}</table><p class="phelp">Somme magique : ${m.sum}.</p>`; }
+  else if (p.kind === 'lights') { const s = lightsSolution(G[p.data]) || []; ans = `<p>Toucher les cases marquées ● (dans n'importe quel ordre) :</p><table class="soltab">${[0, 1, 2].map((r) => `<tr>${[0, 1, 2].map((c) => `<td>${s[r * 3 + c] ? '●' : ''}</td>`).join('')}</tr>`).join('')}</table>`; }
+  else if (p.kind === 'pipes') { const d = p.data ? G[p.data] : G.e8; ans = `<p>Position finale des dalles :</p>${pipesSVG(d)}`; }
+  else if (p.kind === 'measure') ans = '<p>Voir la réponse ci-dessus.</p>';
+  const method = p.hints.map((h) => `<li>${math(esc(val(h, G)))}</li>`).join('');
+  return `<p class="lab">Réponse attendue</p>${ans}<p class="lab">Démarche (les 3 indices)</p><ol class="steps">${method}</ol><button class="btn" id="profOk">✔ Valider l'énigme (prof)</button>`;
+}
+function pipesSVG({ W, H, r0, r1, solution }) {
+  const c = 34; let g = '';
+  solution.forEach((row, y) => row.forEach((m, x) => {
+    const cx = x * c + c / 2, cy = y * c + c / 2;
+    g += `<rect x="${x * c + 1}" y="${y * c + 1}" width="${c - 2}" height="${c - 2}" rx="5" fill="#f3eefc"/>`;
+    [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]].forEach(([b, dx, dy]) => { if (m & b) g += `<line x1="${cx}" y1="${cy}" x2="${cx + dx * c / 2}" y2="${cy + dy * c / 2}" stroke="#6a3fd0" stroke-width="7" stroke-linecap="round"/>`; });
+  }));
+  return `<svg class="schema" viewBox="-30 0 ${W * c + 60} ${H * c}" style="max-width:280px">${g}<text x="-28" y="${r0 * c + c / 2 + 4}" font-size="11" font-weight="700">IN</text><text x="${W * c + 2}" y="${r1 * c + c / 2 + 4}" font-size="11" font-weight="700">OUT</text></svg>`;
 }
 // Réaffiche la même énigme sur un tiroir donné, sans toucher à l'historique.
 function openEnvSame(p, d) {
@@ -283,7 +309,7 @@ function openEnvSame(p, d) {
 }
 
 function checkAnswer(p, values) {
-  const testPass = TEST_MODE && (values.testSkip || (p.inputs && p.inputs.every((f) => String(values[f.key] || '').replace(/\s/g, '') === '0')));
+  const testPass = isProf() && values.testSkip;
   if (testPass || p.check(values, G)) {
     const first = !S.solved[p.id];
     if (first) {
@@ -373,7 +399,7 @@ let curPuzzle = null;
 // ---------- Anti-triche : quitter l'appli pendant une énigme = nouvelles valeurs ----------
 // (Une page web ne peut pas bloquer les captures d'écran ; on masque l'énigme hors de l'appli
 // et on la relance avec d'autres valeurs au retour.)
-const inPuzzle = () => curPuzzle && !$('env').hidden && $('win').hidden && !S.solved[curPuzzle.id];
+const inPuzzle = () => !isProf() && curPuzzle && !$('env').hidden && $('win').hidden && !S.solved[curPuzzle.id];
 let wakeLock = null;
 async function keepAwake(on) { // l'écran ne s'éteint pas pendant qu'on réfléchit
   try {
@@ -430,6 +456,7 @@ function openMenu() {
     <button class="item link" id="mSnd">${S.settings.sound === false ? '🔈 Activer les sons' : '🔇 Couper les sons'}</button>
     <button class="item link" id="mGentle">${S.settings.gentle ? '😏 Rendre son mordant à SIGMA' : '🙂 SIGMA adouci'}</button>
     <button class="item link" id="mHelp">❓ Comment jouer</button>
+    <button class="item link" id="mProf">${isProf() ? '🎓 Quitter le mode prof' : '🎓 Mode prof'}</button>
     <button class="item link" id="mReset">🗑 Recommencer à zéro</button></div>`);
   void done; document.querySelectorAll('[data-cert]').forEach((b) => (b.onclick = () => openCert(+b.dataset.cert)));
   $('mCode').onclick = () => { const c = Store.exportCode(S); openModal(`<h2>💾 Code de sauvegarde</h2><p>Copiez ce code et gardez-le. Sur un autre appareil : écran d'accueil → « Restaurer avec un code ».</p><div class="codebox">${c}</div><div class="actions"><button class="btn" id="cc">Copier</button></div>`); $('cc').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Copié !'); } catch { toast('Sélectionnez le code et copiez-le.'); } }; };
@@ -437,6 +464,15 @@ function openMenu() {
   $('mSnd').onclick = () => { S.settings.sound = S.settings.sound === false; setSound(S.settings.sound); persist(); openMenu(); };
   $('mGentle').onclick = () => { S.settings.gentle = !S.settings.gentle; persist(); toast(S.settings.gentle ? 'SIGMA sera plus douce.' : 'SIGMA retrouve son mordant.'); openMenu(); };
   $('mHelp').onclick = () => openModal('<h2>❓ Comment jouer</h2><div class="fiche"><p>Avancez sur la carte case par case. Chaque case est une énigme qui se résout par le calcul : prévoyez papier, crayon et calculatrice (ou SIGMA, dans le jeu).</p><p>⭐⭐⭐ si vous réussissez sans indice et avec au plus une erreur. Vos données sont personnelles : celles de vos voisins sont différentes.</p><p>Bloqué ? Les indices (3 par énigme), puis la bibliothèque. La progression est sauvegardée automatiquement.</p></div>');
+  $('mProf').onclick = () => {
+    if (isProf()) { S.prof = false; persist(); closeModal(); renderMap(false); toast('Mode prof désactivé.'); return; }
+    openModal(`<h3>🎓 Mode prof</h3><p>Toutes les énigmes ouvertes, et un tiroir « Solution » dans chaque énigme.</p><input id="profCode" class="field" placeholder="Code prof" autocomplete="off" autocapitalize="characters"><div class="actions"><button class="btn" id="profGo">Activer</button></div><div id="profErr"></div>`);
+    $('profCode').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('profGo').click(); };
+    $('profGo').onclick = () => {
+      if (codeFrom('PROF|' + $('profCode').value.trim().toUpperCase()) !== PROF_HASH) { $('profErr').innerHTML = '<p class="bad">Code incorrect.</p>'; sfx('wrong'); return; }
+      S.prof = true; S.tools = [...new Set([...S.tools, ...Object.keys(TOOLS)])]; persist(); closeModal(); renderMap(false); toast('🎓 Mode prof activé.'); sfx('win');
+    };
+  };
   $('mReset').onclick = async () => { if (await ask('Effacer toute la progression sur cet appareil ?', 'Effacer')) { Store.wipe(); location.reload(); } };
 }
 // Code du certificat : empreinte du n° étudiant, du monde, du nombre d'indices et des étoiles du monde.

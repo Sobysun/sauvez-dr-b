@@ -15,7 +15,8 @@ Escape game mathématique pour étudiants d'IUT : Dr B. a été enlevé par l'Ap
 | `js/levels/` | Six mondes (`level1.js` … `level6.js`) : générateurs chaînés, énoncés, indices ; bibliothèque des notions |
 | `js/puzzles/` | Énigmes interactives (menteurs, circuit, plan mesurable, carré magique, lampes) |
 | `js/engine/` | Aléatoire déterministe, nombres, sauvegarde, calculatrice SIGMA, répliques |
-| `js/config.js` | **TEST_MODE** : mettre `false` avant de diffuser aux étudiants |
+| `js/config.js` | Empreinte du code du **mode prof** (menu → 🎓 Mode prof : toutes les énigmes ouvertes + tiroir Solution) |
+| `js/levels/answers.js` | Réponses attendues de chaque énigme (mode prof et tests) |
 | `tests/` | `node tests/level1.test.mjs` et `node tests/worlds.test.mjs` vérifient des milliers de tirages |
 | `tools/build-sw.mjs` | Régénère `sw.js` (cache hors ligne) avant chaque publication |
 

@@ -295,3 +295,13 @@ svg.pipesvg .iot { font: bold .22px sans-serif; fill: #ffd166; }
 body.veil #env, body.veil #modal, body.veil #win { filter: blur(24px); }
 #env, #win, #modal .calc { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #env input, #env textarea { -webkit-user-select: text; user-select: text; }
+/* Mode prof */
+.drawers:has(.dsol) button { font-size: 12px; padding-left: 4px; padding-right: 4px; }
+.drawers .dsol { color: #8a5a00; }
+.drawers .dsol.on { background: #ffe08a; color: #4a3200; }
+#dp-sol ul.dl li b { font-size: 1.05em; color: #4a2bb0; }
+table.soltab { border-collapse: collapse; margin: 6px 0 10px; }
+table.soltab td { width: 42px; height: 42px; text-align: center; border: 2px solid #d9cff3; font-weight: 800; font-size: 18px; color: #4a2bb0; }
+table.soltab td.giv { background: #efe9fb; color: #777; }
+#profOk { margin-top: 10px; width: 100%; }
+#profCode { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 2px solid #d9cff3; border-radius: 12px; margin-top: 6px; }
